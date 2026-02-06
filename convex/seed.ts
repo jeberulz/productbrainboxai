@@ -1657,7 +1657,7 @@ export const seedDatabase = action({
         category: "competitor",
         title: comp.title,
         content: comp.content,
-        score: null,
+        score: undefined,
         tags: comp.tags,
         order: 0,
       });
@@ -1669,7 +1669,7 @@ export const seedDatabase = action({
         category: "heuristic",
         title: HEURISTICS[i].title,
         content: HEURISTICS[i].content,
-        score: null,
+        score: undefined,
         tags: [],
         order: i,
       });
@@ -1681,7 +1681,7 @@ export const seedDatabase = action({
         category: "persona",
         title: persona.title,
         content: persona.content,
-        score: null,
+        score: undefined,
         tags: persona.tags,
         order: 0,
       });
@@ -1693,7 +1693,7 @@ export const seedDatabase = action({
         category: "reference",
         title: REFERENCES[i].title,
         content: REFERENCES[i].content,
-        score: null,
+        score: undefined,
         tags: REFERENCES[i].tags,
         order: i,
       });
