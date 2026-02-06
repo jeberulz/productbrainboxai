@@ -3,7 +3,7 @@ import { Password } from "@convex-dev/auth/providers/Password";
 import Google from "@auth/core/providers/google";
 import type { Id } from "./_generated/dataModel";
 
-export const { auth, signIn, signOut, store } = convexAuth({
+export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
   providers: [Password, Google],
   callbacks: {
     async createOrUpdateUser(ctx, args) {
@@ -62,6 +62,45 @@ export const { auth, signIn, signOut, store } = convexAuth({
           avatarUrl: args.profile.pictureUrl ?? member.avatarUrl,
           status: "accepted",
         });
+      }
+
+      // Auto-link first user to seeded AutoCrew project (if it exists with placeholder userId)
+      try {
+        const seedProject = await ctx.db
+          .query("projects")
+          .withIndex("by_slug", (q) => q.eq("slug", "autocrew"))
+          .first();
+
+        if (seedProject && seedProject.userId === "seed-user-001") {
+          // First user gets the seed project
+          await ctx.db.patch(seedProject._id, { userId: userId as string, updatedAt: Date.now() });
+
+          // Create projectMember entry if doesn't exist
+          const existingMember = await ctx.db
+            .query("projectMembers")
+            .withIndex("by_projectId", (q) => q.eq("projectId", seedProject._id))
+            .filter((q) => q.eq(q.field("userId"), userId as string))
+            .first();
+
+          if (!existingMember) {
+            await ctx.db.insert("projectMembers", {
+              projectId: seedProject._id,
+              userId: userId as string,
+              email: email,
+              name: args.profile.name ?? "User",
+              role: "owner",
+              invitedBy: "system",
+              inviteToken: `auto-link-${Date.now()}`,
+              invitedAt: Date.now(),
+              status: "accepted",
+              createdAt: Date.now(),
+              updatedAt: Date.now(),
+            });
+          }
+        }
+      } catch (error) {
+        // Log but don't fail authentication if auto-linking fails
+        console.warn("Failed to auto-link user to seed project:", error);
       }
 
       return userId;

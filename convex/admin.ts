@@ -1,9 +1,11 @@
 // convex/admin.ts
+// Admin utilities for managing production database
 // Run with: npx convex run admin:createSuperAdmin
 // Or: npx convex run admin:linkUserToSeededProject
 
 import { internalMutation } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
+import { v } from "convex/values";
 
 /**
  * Fix the super admin user's name in the database.
@@ -430,6 +432,97 @@ export const deleteResearchEntries = internalMutation({
     return {
       status: "success",
       message: `Deleted ${deletedCount} research entries. Now run 'npx convex run seed:seedDatabase' to re-seed with updated data.`,
+    };
+  },
+});
+
+/**
+ * Link the seeded AutoCrew project to a specific user by userId.
+ * More flexible than linkUserToSeededProject as it accepts any userId.
+ *
+ * Usage:
+ *   npx convex run admin:linkSeedProjectToUser '{"userId":"[user-id]"}' --prod
+ */
+export const linkSeedProjectToUser = internalMutation({
+  args: {
+    userId: v.id("users"),
+  },
+  handler: async (ctx, args) => {
+    const { userId } = args;
+
+    // Verify the user exists
+    const user = await ctx.db.get(userId);
+    if (!user) {
+      return {
+        status: "error",
+        message: `User ${userId} not found.`,
+      };
+    }
+
+    // Find the AutoCrew project
+    const project = await ctx.db
+      .query("projects")
+      .withIndex("by_slug", (q) => q.eq("slug", "autocrew"))
+      .first();
+
+    if (!project) {
+      return {
+        status: "error",
+        message: "Project 'autocrew' not found. Run 'npx convex run seed:seedDatabase' first.",
+      };
+    }
+
+    // Check if project is already linked to this user
+    if (project.userId === userId) {
+      return {
+        status: "skipped",
+        message: `Project already linked to user ${user.name} (${user.email})`,
+        projectId: project._id,
+      };
+    }
+
+    // Update project owner
+    await ctx.db.patch(project._id, {
+      userId: userId,
+      updatedAt: Date.now(),
+    });
+
+    // Check if projectMember already exists
+    const existingMember = await ctx.db
+      .query("projectMembers")
+      .withIndex("by_projectId", (q) => q.eq("projectId", project._id))
+      .filter((q) => q.eq(q.field("userId"), userId))
+      .first();
+
+    if (!existingMember) {
+      // Add user as project member with owner role
+      await ctx.db.insert("projectMembers", {
+        projectId: project._id,
+        userId: userId,
+        email: user.email,
+        name: user.name,
+        role: "owner",
+        invitedBy: "system",
+        inviteToken: `auto-link-${Date.now()}`,
+        invitedAt: Date.now(),
+        status: "accepted",
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      });
+    } else {
+      // Update existing member to owner and accepted
+      await ctx.db.patch(existingMember._id, {
+        role: "owner",
+        status: "accepted",
+        userId: userId,
+      });
+    }
+
+    return {
+      status: "success",
+      message: `Project linked to user ${user.name} (${user.email})`,
+      projectId: project._id,
+      userId: userId,
     };
   },
 });

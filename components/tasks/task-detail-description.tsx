@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useRef, useCallback, type KeyboardEvent } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -94,7 +96,72 @@ export function TaskDetailDescription({
           onClick={startEditing}
         >
           {description ? (
-            <p className="whitespace-pre-wrap">{description}</p>
+            <ReactMarkdown
+              remarkPlugins={[remarkGfm]}
+              className="prose prose-sm dark:prose-invert max-w-none"
+              components={{
+                h2: ({ children }) => (
+                  <h2 className="text-sm font-semibold text-foreground mt-4 mb-2 first:mt-0">
+                    {children}
+                  </h2>
+                ),
+                h3: ({ children }) => (
+                  <h3 className="text-xs font-semibold text-foreground mt-3 mb-1.5">
+                    {children}
+                  </h3>
+                ),
+                p: ({ children }) => (
+                  <p className="text-xs text-foreground mb-2 leading-relaxed">
+                    {children}
+                  </p>
+                ),
+                ul: ({ children }) => (
+                  <ul className="list-disc pl-5 space-y-1 mb-2 text-xs">
+                    {children}
+                  </ul>
+                ),
+                ol: ({ children }) => (
+                  <ol className="list-decimal pl-5 space-y-1 mb-2 text-xs">
+                    {children}
+                  </ol>
+                ),
+                li: ({ children }) => (
+                  <li className="text-xs text-foreground leading-relaxed">
+                    {children}
+                  </li>
+                ),
+                a: ({ href, children }) => (
+                  <a
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-primary hover:underline"
+                  >
+                    {children}
+                  </a>
+                ),
+                strong: ({ children }) => (
+                  <strong className="font-semibold text-foreground">
+                    {children}
+                  </strong>
+                ),
+                em: ({ children }) => (
+                  <em className="italic text-foreground">{children}</em>
+                ),
+                code: ({ children }) => (
+                  <code className="bg-muted px-1 py-0.5 rounded text-[11px] font-mono">
+                    {children}
+                  </code>
+                ),
+                pre: ({ children }) => (
+                  <pre className="bg-muted p-3 rounded-md overflow-x-auto mb-2">
+                    {children}
+                  </pre>
+                ),
+              }}
+            >
+              {description}
+            </ReactMarkdown>
           ) : (
             <p className="text-muted-foreground/60">
               {canEdit ? "Click to add a description..." : "No description"}
