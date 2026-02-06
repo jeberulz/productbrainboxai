@@ -1641,8 +1641,6 @@ export const seedDatabase = internalMutation({
         status: "not_started",
         dayDue: d.dayDue,
         order: i,
-        createdAt: now,
-        updatedAt: now,
       });
     }
 
