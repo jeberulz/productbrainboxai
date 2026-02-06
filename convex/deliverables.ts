@@ -46,7 +46,7 @@ export const getByTask = query({
 
     return await ctx.db
       .query("deliverables")
-      .filter((q) => q.eq(q.field("taskId"), args.taskId))
+      .withIndex("by_taskId", (q) => q.eq("taskId", args.taskId))
       .collect();
   },
 });
