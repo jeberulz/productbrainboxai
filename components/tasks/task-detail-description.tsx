@@ -98,7 +98,6 @@ export function TaskDetailDescription({
           {description ? (
             <ReactMarkdown
               remarkPlugins={[remarkGfm]}
-              className="prose prose-sm dark:prose-invert max-w-none"
               components={{
                 h2: ({ children }) => (
                   <h2 className="text-sm font-semibold text-foreground mt-4 mb-2 first:mt-0">

@@ -4,8 +4,9 @@
 // This file contains ALL seed data for the AutoCrew demo project.
 // It is idempotent — safe to run multiple times.
 
-import { action } from "./_generated/server";
-import { api } from "./_generated/api";
+import { internalMutation } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
+import { v } from "convex/values";
 
 // ============================================================
 // PROJECT
@@ -1574,29 +1575,33 @@ const REFERENCES = [
 // ============================================================
 // SEED FUNCTION
 // ============================================================
-export const seedDatabase = action({
+export const seedDatabase = internalMutation({
   args: {},
   handler: async (ctx) => {
     // Check if project already exists
-    const existingProjects = await ctx.runQuery(api.projects.getAll);
-    if (existingProjects && existingProjects.length > 0) {
-      const existing = existingProjects.find(
-        (p: any) => p.slug === "autocrew"
-      );
-      if (existing) {
-        return { status: "skipped", message: "AutoCrew project already exists" };
-      }
+    const existing = await ctx.db
+      .query("projects")
+      .withIndex("by_slug", (q) => q.eq("slug", "autocrew"))
+      .first();
+
+    if (existing) {
+      return { status: "skipped", message: "AutoCrew project already exists" };
     }
 
+    const now = Date.now();
+
     // 1. Create project
-    const projectId = await ctx.runMutation(api.projects.create, {
+    const projectId = await ctx.db.insert("projects", {
       ...PROJECT,
+      userId: "seed-user", // Placeholder user ID for seed data
+      createdAt: now,
+      updatedAt: now,
     });
 
     // 2. Create phases
-    const phaseIds: any[] = [];
+    const phaseIds: Id<"phases">[] = [];
     for (const phase of PHASES) {
-      const phaseId = await ctx.runMutation(api.phases.create, {
+      const phaseId = await ctx.db.insert("phases", {
         projectId,
         ...phase,
       });
@@ -1606,7 +1611,7 @@ export const seedDatabase = action({
     // 3. Create tasks
     for (let i = 0; i < TASKS.length; i++) {
       const task = TASKS[i];
-      await ctx.runMutation(api.tasks.create, {
+      await ctx.db.insert("tasks", {
         projectId,
         phaseId: phaseIds[task.phaseIndex],
         identifier: task.identifier,
@@ -1614,36 +1619,36 @@ export const seedDatabase = action({
         description: task.description,
         deliverable: task.deliverable,
         priority: task.priority,
-        status: task.status,
+        status: "backlog", // All tasks start in backlog
         day: task.day,
         estimatedHours: task.estimatedHours,
-        actualHours: undefined,
         tools: task.tools,
         notes: task.notes,
         order: i,
-        dueDate: undefined,
+        createdAt: now,
+        updatedAt: now,
       });
     }
 
     // 4. Create deliverables
     for (let i = 0; i < DELIVERABLES.length; i++) {
       const d = DELIVERABLES[i];
-      await ctx.runMutation(api.deliverables.create, {
+      await ctx.db.insert("deliverables", {
         projectId,
-        taskId: undefined,
         phaseId: phaseIds[d.phaseIndex],
         name: d.name,
         format: d.format,
         status: "not_started",
-        fileUrl: undefined,
         dayDue: d.dayDue,
         order: i,
+        createdAt: now,
+        updatedAt: now,
       });
     }
 
     // 5. Create daily schedule
     for (const day of DAILY_SCHEDULE) {
-      await ctx.runMutation(api.dailySchedule.create, {
+      await ctx.db.insert("dailySchedule", {
         projectId,
         ...day,
       });
@@ -1651,7 +1656,7 @@ export const seedDatabase = action({
 
     // 6. Create research entries
     for (const comp of COMPETITORS) {
-      await ctx.runMutation(api.research.create, {
+      await ctx.db.insert("research", {
         projectId,
         category: "competitor",
         title: comp.title,
@@ -1663,7 +1668,7 @@ export const seedDatabase = action({
     }
 
     for (let i = 0; i < HEURISTICS.length; i++) {
-      await ctx.runMutation(api.research.create, {
+      await ctx.db.insert("research", {
         projectId,
         category: "heuristic",
         title: HEURISTICS[i].title,
@@ -1675,7 +1680,7 @@ export const seedDatabase = action({
     }
 
     for (const persona of PERSONAS) {
-      await ctx.runMutation(api.research.create, {
+      await ctx.db.insert("research", {
         projectId,
         category: "persona",
         title: persona.title,
@@ -1687,7 +1692,7 @@ export const seedDatabase = action({
     }
 
     for (let i = 0; i < REFERENCES.length; i++) {
-      await ctx.runMutation(api.research.create, {
+      await ctx.db.insert("research", {
         projectId,
         category: "reference",
         title: REFERENCES[i].title,
