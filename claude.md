@@ -1,8 +1,10 @@
 # ProductBrainBox — Project Rules
 
+**Domain:** productbrainbox.ai
+
 ## What This Project Is
 
-ProductBrainBox is a product design sprint planning tool. Think Linear, but built for designers who ship. It tracks tasks, deliverables, research, and daily schedules for design projects.
+ProductBrainBox is the brainbox for product designers. A dedicated workspace to plan, manage, and deliver full product design projects in a 360 approach — from research through handoff, all in one tool.
 
 Target user: Senior product designers who also code. They want speed, keyboard shortcuts, and zero fluff.
 
@@ -21,21 +23,21 @@ Target user: Senior product designers who also code. They want speed, keyboard s
 
 ### CRITICAL: The app UI must use this exact shadcn configuration
 
-The product UI (everything behind auth at /app/*) follows this shadcn preset exactly. Do not deviate from these settings.
+The product UI (everything behind auth at /app/*) follows this shadcn preset exactly. Do not deviate.
 
 ```
-Base:        Radix UI
-Style:       Lyra
-Base Color:  Gray
-Theme:       Emerald
+Base:         Radix UI
+Style:        Lyra
+Base Color:   Gray
+Theme:        Emerald
 Icon Library: HugeIcons
-Font:        Geist
-Radius:      Default (0.625rem)
-Menu Color:  Default
-Menu Accent: Subtle
+Font:         Geist
+Radius:       Default (0.625rem)
+Menu Color:   Default
+Menu Accent:  Subtle
 ```
 
-**shadcn init reference URL:**
+**Reference URL:**
 https://ui.shadcn.com/create?base=radix&style=lyra&baseColor=gray&theme=emerald&iconLibrary=hugeicons&font=geist&menuAccent=subtle&menuColor=default&radius=default
 
 ### shadcn Init Command
@@ -127,34 +129,19 @@ These are the exact OKLCH values for the Emerald theme with Gray base in Lyra st
 }
 ```
 
-### HEX Fallback Reference (for when you need hex values outside CSS vars)
+### HEX Fallback Reference
 
-These are the equivalent hex values for quick reference:
-
-**Dark mode (default for app):**
-- Background: `#0a0a0a`
-- Foreground: `#fafafa`
-- Card/Popover: `#171717`
-- Primary (Emerald): approximately `#34d399` (emerald-400 range in dark)
-- Primary foreground: dark green `#1a3a2a`
-- Secondary: `#262626`
-- Muted: `#262626`
-- Muted foreground: `#a1a1a1`
-- Accent: `#404040`
-- Destructive: `#ff6568`
-- Border: `rgba(255, 255, 255, 0.1)`
-- Input: `rgba(255, 255, 255, 0.15)`
+**Dark mode (default):**
+- Background: `#0a0a0a` | Foreground: `#fafafa`
+- Card/Popover: `#171717` | Primary: ~`#34d399` | Destructive: `#ff6568`
+- Secondary/Muted: `#262626` | Muted foreground: `#a1a1a1` | Accent: `#404040`
+- Border: `rgba(255,255,255,0.1)` | Input: `rgba(255,255,255,0.15)`
 
 **Light mode:**
-- Background: `#ffffff`
-- Foreground: `#0a0a0a`
-- Primary (Emerald): approximately `#059669` (emerald-600 range)
-- Secondary: `#f5f5f5`
-- Border: `#e5e5e5`
+- Background: `#ffffff` | Foreground: `#0a0a0a` | Primary: ~`#059669`
+- Secondary: `#f5f5f5` | Border: `#e5e5e5`
 
 ### Font: Geist
-
-Install and configure Geist as the primary font. NOT Inter.
 
 ```bash
 npm install geist
@@ -165,54 +152,42 @@ npm install geist
 import { GeistSans } from 'geist/font/sans';
 import { GeistMono } from 'geist/font/mono';
 
-// Apply to html element
 <html className={`${GeistSans.variable} ${GeistMono.variable}`}>
 ```
 
 ```css
-/* globals.css or tailwind config */
 --font-sans: var(--font-geist-sans);
 --font-mono: var(--font-geist-mono);
 ```
 
 ### Icons: HugeIcons
 
-Use HugeIcons, NOT Lucide React. This matches the shadcn Lyra preset.
-
 ```bash
 npm install hugeicons-react
 ```
 
 ```typescript
-// Import icons from hugeicons-react
 import { Home01Icon, Settings01Icon, ChartIcon } from 'hugeicons-react';
-
-// Usage
 <Home01Icon size={20} />
 ```
 
-If a specific icon doesn't exist in HugeIcons, check their full catalog at https://hugeicons.com before falling back to Lucide. HugeIcons should cover 95%+ of needs.
-
 ### Component Styling Rules
 
-- ALL shadcn components must use the Lyra style variant. Do not mix with default or New York styles.
-- Primary buttons render with the Emerald green color (--primary). This is the main action color.
-- Destructive actions use the red/coral color (--destructive).
-- Ghost and outline button variants use the gray base colors.
-- Menu accent is set to "subtle" — dropdown menus, command menus, and select menus use a subtle hover highlight, not a bold one.
-- Menu color is "default" — menus use the standard popover background.
-- Border radius is 0.625rem (10px) everywhere. Don't override this per-component.
-- Do NOT manually set colors on shadcn components. Use the CSS variable system (bg-primary, text-muted-foreground, etc.).
+- ALL components use Lyra style. Do not mix with default or New York.
+- Primary buttons = Emerald green (--primary). Main action color.
+- Destructive = coral red (--destructive).
+- Ghost/outline variants = gray base.
+- Menu accent = subtle. Dropdowns and command menus use subtle hover.
+- Border radius = 0.625rem everywhere. Don't override per-component.
+- Never manually set colors. Use CSS variables (bg-primary, text-muted-foreground, etc.).
 
 ---
 
 ## App vs Marketing: Two Different Designs
 
-**App UI (/app/*)**: Uses the shadcn Lyra + Emerald theme described above. Dark mode default. All components from shadcn. This is the product.
+**App UI (/app/*)**: shadcn Lyra + Emerald. Dark mode default. All components from shadcn.
 
-**Marketing pages (/, /pricing, /about)**: Free to use a different visual style. Can use custom Tailwind classes, different color palette, different layout patterns. The marketing site sells the product — it doesn't need to look like the product. It just needs to look good.
-
-Do not apply the shadcn/emerald theme to marketing pages. Those have their own design.
+**Marketing pages (/, /pricing, /about)**: Own visual design. Do not apply emerald theme to marketing pages.
 
 ---
 
@@ -221,14 +196,14 @@ Do not apply the shadcn/emerald theme to marketing pages. Those have their own d
 ### File Structure
 ```
 src/
-  app/                    # Next.js App Router pages
+  app/
     (marketing)/          # Public pages (landing, pricing)
     (auth)/               # Login, signup
     (app)/                # Authenticated app routes
       layout.tsx          # App shell with sidebar
       [projectSlug]/      # Project-specific pages
-  components/             # Reusable components (organized by domain)
-  convex/                 # Convex backend (schema, functions, seed)
+  components/             # Reusable components (by domain)
+  convex/                 # Convex backend
   lib/                    # Utilities, helpers, constants
   hooks/                  # Custom React hooks
   styles/                 # Global styles
@@ -242,73 +217,69 @@ src/
 - Files: kebab-case for non-component files (`seed-data.ts`)
 
 ### Component Rules
-- Use `"use client"` only when the component needs interactivity (state, effects, event handlers)
-- Keep server components as the default
-- Extract hooks into `/hooks` when logic is reused across 2+ components
-- Every component that renders a list must handle the empty state
-- All interactive elements must be keyboard accessible
-- Never use `any` type. Define interfaces for all props and data shapes.
-- Import icons from `hugeicons-react`, not `lucide-react`
+- `"use client"` only when the component needs interactivity
+- Server components as default
+- Extract hooks into `/hooks` when reused across 2+ components
+- Every list component must handle empty state
+- All interactive elements keyboard accessible
+- Never use `any`. Define interfaces for all props and data.
+- Icons from `hugeicons-react`, not `lucide-react`
 
 ### Convex Rules
-- Schema defined in `convex/schema.ts`
+- Schema in `convex/schema.ts`
 - One file per table: `convex/tasks.ts`, `convex/projects.ts`, etc.
-- Use `query` for reads, `mutation` for writes, `action` for external calls
-- Every mutation should return the updated/created record ID
-- Seed data lives in `convex/seed.ts` as an action
+- `query` for reads, `mutation` for writes, `action` for external calls
+- Every mutation returns the created/updated record ID
+- Seed data in `convex/seed.ts` as an action
 - Index frequently queried fields (projectId, phaseId, status)
 
 ### Animation Rules
-- Page transitions: 150ms fade (Framer Motion `AnimatePresence`)
+- Page transitions: 150ms fade (Framer Motion AnimatePresence)
 - Slide-over panels: 200ms slide from right
-- Hover reveals: 100ms opacity transition (CSS only, no Framer Motion)
-- Status changes: subtle 150ms color transition
-- No bounce, spring, or elastic animations. Keep it Linear-crisp.
+- Hover reveals: 100ms opacity (CSS only)
+- Status changes: 150ms color transition
+- No bounce, spring, or elastic. Linear-crisp.
 - Loading: skeleton screens, never spinners
 
 ### Keyboard Shortcuts
-Implement these globally via a `useKeyboardShortcuts` hook:
+Implement globally via `useKeyboardShortcuts` hook:
 - `Cmd+K` > Command palette
-- `j` / `k` > Navigate up/down in task list
+- `j` / `k` > Navigate up/down
 - `Enter` > Open selected task
 - `Escape` > Close panel/modal/palette
-- `x` > Toggle task selection
-- `1-4` > Set priority (1=urgent, 2=high, 3=medium, 4=low)
-- `s` > Cycle status forward
+- `x` > Toggle selection
+- `1-4` > Set priority
+- `s` > Cycle status
 - `c` > Create new task
-- `b` > Switch to board view
-- `l` > Switch to list view
-- `t` > Switch to timeline view
-- Do NOT capture shortcuts when user is typing in an input/textarea
+- `b` > Board view
+- `l` > List view
+- `t` > Timeline view
+- Do NOT capture when user is in input/textarea
 
-## Interaction Patterns (Linear-inspired UX, shadcn Lyra UI)
+## Interaction Patterns (Linear UX, shadcn Lyra UI)
 
-The UX patterns come from Linear. The UI components come from shadcn Lyra/Emerald. Do not confuse these two concerns.
-
-- Command palette (Cmd+K): Use shadcn `Command` component with emerald accent
-- Keyboard shortcuts for all major actions (display shortcut hints in tooltips)
-- Smooth page transitions (150-200ms fade/slide)
-- Hover states that reveal secondary actions
-- Inline editing on click (titles, descriptions, status)
-- Drag-and-drop for reordering tasks within views
-- Toast notifications: Use shadcn `Sonner` component (bottom-right, auto-dismiss 3s)
-- No loading spinners: Use skeleton screens and optimistic updates
-- Dropdowns and selects: Use shadcn `DropdownMenu` and `Select` with subtle menu accent
-- Dialogs: Use shadcn `Dialog` or `AlertDialog` with the card background color
-- Tables: Use shadcn `Table` component for list views
-- Badges: Use shadcn `Badge` for status, priority, and phase tags
+- Command palette: shadcn Command component with emerald accent
+- Keyboard shortcuts with hint badges in tooltips
+- 150-200ms page transitions
+- Hover reveals for secondary actions
+- Inline editing on click
+- Drag-and-drop for task reordering
+- Toasts: shadcn Sonner (bottom-right, 3s auto-dismiss)
+- Skeleton screens + optimistic updates (no spinners)
+- Dropdowns/selects: shadcn DropdownMenu, Select (subtle accent)
+- Dialogs: shadcn Dialog/AlertDialog (card bg)
+- Tables: shadcn Table
+- Badges: shadcn Badge for status/priority/phase
 
 ---
 
 ## Build Priorities
 
-Build features in this exact order. Ship each one end-to-end before starting the next.
-
-1. Convex schema + seed data (get the database populated first)
+1. Convex schema + seed data
 2. Auth (Better Auth with email + Google)
-3. App shell (sidebar, routing, theme with Lyra/Emerald applied)
-4. Task list view (this is the most important feature — spend extra time here)
-5. Task detail slide-over panel
+3. App shell (sidebar, routing, Lyra/Emerald dark theme)
+4. Task list view (most important — spend extra time)
+5. Task detail slide-over
 6. Board view (Kanban)
 7. Project dashboard
 8. Deliverables view
@@ -316,50 +287,50 @@ Build features in this exact order. Ship each one end-to-end before starting the
 10. Research hub
 11. Timeline view
 12. Command palette
-13. Landing page (different design from app)
-14. Polish pass (animations, empty states, error handling)
+13. Landing page (own design)
+14. Polish (animations, empty states, error handling)
 
-## Quality Checklist (Before Moving to Next Feature)
+## Quality Checklist
 
-- [ ] All data loads from Convex (no hardcoded mock data in components)
+- [ ] Data loads from Convex (no hardcoded mocks)
 - [ ] Mutations use optimistic updates
-- [ ] Empty state is handled
-- [ ] Error state is handled (toast on failure using Sonner)
+- [ ] Empty state handled
+- [ ] Error state handled (Sonner toast)
 - [ ] Keyboard navigation works
-- [ ] Dark mode uses the exact Emerald/Gray OKLCH variables above
-- [ ] Light mode uses the exact light theme OKLCH variables above
-- [ ] Icons are from HugeIcons, not Lucide
+- [ ] Dark mode uses exact OKLCH emerald/gray variables
+- [ ] Light mode uses exact OKLCH light variables
+- [ ] Icons from HugeIcons, not Lucide
 - [ ] Font is Geist, not Inter
 - [ ] No TypeScript errors
-- [ ] Components are properly typed (no `any`)
-- [ ] Mobile doesn't break (doesn't need to be optimized, just not broken)
-- [ ] shadcn components use Lyra style (not default or New York)
+- [ ] No `any` types
+- [ ] Mobile doesn't break
+- [ ] shadcn components use Lyra style
 
 ## Things to Avoid
 
 - No `console.log` in production code
 - No inline styles. Tailwind only.
 - No `useEffect` for data fetching (use Convex `useQuery`)
-- No REST API routes. All data goes through Convex.
-- No localStorage for app state. Convex is the source of truth.
-- No AI-generated placeholder text ("Lorem ipsum"). Use real copy from the seed data.
+- No REST API routes. Convex only.
+- No localStorage for app state. Convex is truth.
+- No placeholder text. Use real seed data copy.
 - No loading spinners. Skeleton screens only.
-- No default shadcn styling. Every component must use the Lyra style with Emerald theme.
-- No Lucide icons. Use HugeIcons.
-- No Inter font. Use Geist.
-- No manually hardcoded colors. Use the CSS variable system (bg-primary, text-primary, etc.)
-- Do not add features not listed in the prompt. No scope creep.
-- Do not apply the shadcn/emerald theme to marketing pages. Those have their own design.
+- No default shadcn styling. Lyra + Emerald only.
+- No Lucide icons. HugeIcons only.
+- No Inter font. Geist only.
+- No manual color values. CSS variables only.
+- No scope creep. Build what's in the prompt.
+- No emerald theme on marketing pages.
 
 ## Seed Data
 
-The seed function in `convex/seed.ts` should:
-1. Check if data already exists (idempotent)
+`convex/seed.ts` should:
+1. Check if data exists (idempotent)
 2. Create the AutoCrew project
-3. Create all 14 phases
-4. Create all 52 tasks with correct phase references
-5. Create all 50 deliverables
+3. Create 14 phases
+4. Create 52 tasks with correct phase references
+5. Create 50 deliverables
 6. Create 14 daily schedule entries
 7. Create research entries (6 competitors, 10 heuristics, 3 personas, 22 references)
 
-Run seed with: `npx convex run seed:seedDatabase`
+Run: `npx convex run seed:seedDatabase`
