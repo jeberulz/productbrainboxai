@@ -177,6 +177,7 @@ export interface ProjectMember {
   avatarUrl?: string;
   role: MemberRole;
   invitedBy: string;
+  inviterName: string;
   inviteToken: string;
   invitedAt: number;
   acceptedAt?: number;

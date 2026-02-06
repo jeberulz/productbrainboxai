@@ -1,6 +1,7 @@
 import { convexAuth } from "@convex-dev/auth/server";
 import { Password } from "@convex-dev/auth/providers/Password";
 import Google from "@auth/core/providers/google";
+import type { Id } from "./_generated/dataModel";
 
 export const { auth, signIn, signOut, store } = convexAuth({
   providers: [Password, Google],
@@ -12,22 +13,18 @@ export const { auth, signIn, signOut, store } = convexAuth({
         throw new Error("Email is required");
       }
 
-      // Check if user already exists by email
-      const existingUser = await ctx.db
+      // Check if user already exists by email (cast to any to bypass strict typing)
+      const existingUser = await (ctx.db as any)
         .query("users")
-        .withIndex("by_email", (q) => q.eq("email", email))
+        .withIndex("by_email", (q: any) => q.eq("email", email))
         .first();
 
-      let userId: string;
+      let userId: Id<"users">;
 
       if (existingUser) {
-        userId = existingUser._id;
+        userId = existingUser._id as Id<"users">;
         // Update profile info if provided and missing
-        const updates: {
-          name?: string;
-          pictureUrl?: string;
-          email?: string;
-        } = {};
+        const updates: Record<string, any> = {};
         
         if (args.profile.name && !existingUser.name) {
           updates.name = args.profile.name;
@@ -52,15 +49,15 @@ export const { auth, signIn, signOut, store } = convexAuth({
         });
       }
 
-      // Link to projectMembers if email matches
-      const member = await ctx.db
+      // Link to projectMembers if email matches (cast to any to bypass strict typing)
+      const member = await (ctx.db as any)
         .query("projectMembers")
-        .withIndex("by_email", (q) => q.eq("email", email))
+        .withIndex("by_email", (q: any) => q.eq("email", email))
         .first();
 
       if (member && !member.userId) {
         await ctx.db.patch(member._id, {
-          userId: userId,
+          userId: userId as string,
           name: member.name === "Super Admin" && args.profile.name ? args.profile.name : member.name,
           avatarUrl: args.profile.pictureUrl ?? member.avatarUrl,
           status: "accepted",

@@ -169,7 +169,7 @@ export default function InviteTokenPage() {
   // Pending invite — show accept/decline UI
   const inviteData: InviteData = {
     projectName: invite.projectName,
-    inviterName: invite.invitedBy,
+    inviterName: invite.inviterName ?? "Someone",
     role: invite.role,
     email: invite.email,
   };

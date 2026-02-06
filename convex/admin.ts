@@ -1,8 +1,8 @@
 // convex/admin.ts
 // Run with: npx convex run admin:createSuperAdmin
+// Or: npx convex run admin:linkUserToSeededProject
 
 import { internalMutation } from "./_generated/server";
-import { seedDatabase } from "./seed";
 
 export const createSuperAdmin = internalMutation({
   args: {},
@@ -63,6 +63,117 @@ export const createSuperAdmin = internalMutation({
     return { 
         status: "success", 
         message: `Created Super Admin member for ${email}. When you sign up, you will be linked to this member record.` 
+    };
+  },
+});
+
+/**
+ * Link the logged-in user to the seeded AutoCrew project.
+ * This mutation looks up the user by their email in the users table,
+ * finds the matching projectMembers record, and links them.
+ * It also updates the project's userId to make the user the owner.
+ * 
+ * Run with: npx convex run admin:linkUserToSeededProject
+ */
+export const linkUserToSeededProject = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const email = "iseghohi.john@gmail.com";
+
+    // 1. Find the user by email in the users table
+    const user = await (ctx.db as any)
+      .query("users")
+      .withIndex("by_email", (q: any) => q.eq("email", email))
+      .first();
+
+    if (!user) {
+      return {
+        status: "error",
+        message: `User with email ${email} not found. Please sign up first.`,
+      };
+    }
+
+    const userId = user._id as string;
+
+    // 2. Find the AutoCrew project
+    const project = await ctx.db
+      .query("projects")
+      .withIndex("by_slug", (q) => q.eq("slug", "autocrew"))
+      .first();
+
+    if (!project) {
+      return {
+        status: "error",
+        message: "Project 'autocrew' not found. Please run 'npx convex run seed:seedDatabase' first.",
+      };
+    }
+
+    // 3. Update project userId to the logged-in user
+    await ctx.db.patch(project._id, {
+      userId: userId,
+      updatedAt: Date.now(),
+    });
+
+    // 4. Find and update the projectMembers record
+    const member = await ctx.db
+      .query("projectMembers")
+      .withIndex("by_email", (q) => q.eq("email", email))
+      .first();
+
+    if (member) {
+      await ctx.db.patch(member._id, {
+        userId: userId,
+        status: "accepted",
+      });
+    }
+
+    return {
+      status: "success",
+      message: `Linked user ${email} (ID: ${userId}) to AutoCrew project as owner.`,
+    };
+  },
+});
+
+/**
+ * Debug query to check database state and identity format
+ * Run with: npx convex run admin:debugProjectAccess
+ */
+export const debugProjectAccess = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const email = "iseghohi.john@gmail.com";
+
+    // Get user
+    const user = await (ctx.db as any)
+      .query("users")
+      .withIndex("by_email", (q: any) => q.eq("email", email))
+      .first();
+
+    // Get project
+    const project = await ctx.db
+      .query("projects")
+      .withIndex("by_slug", (q) => q.eq("slug", "autocrew"))
+      .first();
+
+    // Get projectMember
+    const member = await ctx.db
+      .query("projectMembers")
+      .withIndex("by_email", (q) => q.eq("email", email))
+      .first();
+
+    // Get all authAccounts for this user to find the subject
+    const authAccounts = await (ctx.db as any)
+      .query("authAccounts")
+      .collect();
+    
+    const userAccount = authAccounts.find((a: any) => a.userId === user?._id);
+
+    return {
+      user: user ? { _id: user._id, email: user.email } : null,
+      project: project ? { _id: project._id, userId: project.userId, slug: project.slug } : null,
+      member: member ? { _id: member._id, userId: member.userId, email: member.email, status: member.status } : null,
+      authAccount: userAccount ? { _id: userAccount._id, provider: userAccount.provider, userId: userAccount.userId } : null,
+      allAuthAccounts: authAccounts.length,
     };
   },
 });
