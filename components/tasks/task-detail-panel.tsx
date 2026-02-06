@@ -15,7 +15,6 @@ import { TaskDetailHeader } from "@/components/tasks/task-detail-header";
 import { TaskDetailFields } from "@/components/tasks/task-detail-fields";
 import { TaskDetailNotes } from "@/components/tasks/task-detail-notes";
 import { TaskDetailDescription } from "@/components/tasks/task-detail-description";
-import { TaskDetailActivity } from "@/components/tasks/task-detail-activity";
 import { CommentList } from "@/components/comments/comment-list";
 import type { Task, Phase } from "@/lib/types";
 
@@ -130,9 +129,6 @@ export function TaskDetailPanel({
               canEdit={canEdit}
               onSave={handleDescriptionSave}
             />
-
-            {/* Activity feed */}
-            <TaskDetailActivity taskId={task._id} />
 
             {/* Comments section */}
             <div className="border-t border-border">
