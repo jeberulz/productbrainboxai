@@ -6,31 +6,65 @@ export const { auth, signIn, signOut, store } = convexAuth({
   providers: [Password, Google],
   callbacks: {
     async createOrUpdateUser(ctx, args) {
-      // 1. Create/update the user via default behavior
-      const userId = await ctx.db.insert("users", {
-        name: args.profile.name,
-        email: args.profile.email,
-        pictureUrl: args.profile.pictureUrl,
-        // any other fields you might want
-      });
+      // Normalize email to lowercase for consistent lookups
+      const email = args.profile.email?.toLowerCase().trim();
+      if (!email) {
+        throw new Error("Email is required");
+      }
 
-      // 2. Link to projectMembers if email matches
-      if (args.profile.email) {
-        // cast to any to bypass strict type checking for now since we know the schema
-        const member = await (ctx.db as any)
-          .query("projectMembers")
-          .withIndex("by_email", (q: any) => q.eq("email", args.profile.email))
-          .first();
+      // Check if user already exists by email
+      const existingUser = await ctx.db
+        .query("users")
+        .withIndex("by_email", (q) => q.eq("email", email))
+        .first();
 
-        if (member) {
-          await ctx.db.patch(member._id, {
-            userId: userId,
-            // Update name/avatar if they weren't set on the member record
-            name: member.name === "Super Admin" && args.profile.name ? args.profile.name : member.name,
-            avatarUrl: args.profile.pictureUrl ?? member.avatarUrl,
-            status: "accepted", // Auto-accept if they just signed up matching an invite/seed
-          });
+      let userId: string;
+
+      if (existingUser) {
+        userId = existingUser._id;
+        // Update profile info if provided and missing
+        const updates: {
+          name?: string;
+          pictureUrl?: string;
+          email?: string;
+        } = {};
+        
+        if (args.profile.name && !existingUser.name) {
+          updates.name = args.profile.name;
         }
+        if (args.profile.pictureUrl && !existingUser.pictureUrl) {
+          updates.pictureUrl = args.profile.pictureUrl;
+        }
+        // Ensure email is normalized
+        if (existingUser.email !== email) {
+          updates.email = email;
+        }
+        
+        if (Object.keys(updates).length > 0) {
+          await ctx.db.patch(userId, updates);
+        }
+      } else {
+        // Create new user with normalized email
+        userId = await ctx.db.insert("users", {
+          name: args.profile.name,
+          email: email,
+          pictureUrl: args.profile.pictureUrl,
+        });
+      }
+
+      // Link to projectMembers if email matches
+      const member = await ctx.db
+        .query("projectMembers")
+        .withIndex("by_email", (q) => q.eq("email", email))
+        .first();
+
+      if (member && !member.userId) {
+        await ctx.db.patch(member._id, {
+          userId: userId,
+          name: member.name === "Super Admin" && args.profile.name ? args.profile.name : member.name,
+          avatarUrl: args.profile.pictureUrl ?? member.avatarUrl,
+          status: "accepted",
+        });
       }
 
       return userId;

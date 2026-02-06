@@ -44,8 +44,10 @@ export default function SignupPage() {
     setIsLoading(true);
 
     try {
+      // Normalize email to lowercase
+      const normalizedEmail = email.toLowerCase().trim();
       await signIn("password", {
-        email,
+        email: normalizedEmail,
         password,
         name,
         flow: "signUp",

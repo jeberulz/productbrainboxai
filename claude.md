@@ -180,21 +180,12 @@ import { Home01Icon, Settings01Icon, ChartIcon } from 'hugeicons-react';
 
 ---
 
-## App vs Marketing: Two Different Designs
-
-**App UI (/app/*)**: shadcn Lyra + Emerald. Dark mode default. All components from shadcn.
-
-**Marketing pages (/, /pricing, /about)**: Own visual design. Do not apply emerald theme to marketing pages.
-
----
-
 ## Code Conventions
 
 ### File Structure
 ```
 src/
   app/
-    (marketing)/          # Public pages (landing, pricing)
     (auth)/               # Login, signup
     invite/[token]/       # Invite acceptance page (public, redirects to auth if needed)
     (app)/                # Authenticated app routes
@@ -301,8 +292,7 @@ Implement globally via `useKeyboardShortcuts` hook:
 14. Research hub
 15. Timeline view
 16. Command palette
-17. Landing page (own design)
-18. Polish (animations, empty states, error handling)
+17. Polish (animations, empty states, error handling)
 
 ## Quality Checklist
 
@@ -338,7 +328,6 @@ Implement globally via `useKeyboardShortcuts` hook:
 - No Inter font. Geist only.
 - No manual color values. CSS variables only.
 - No scope creep. Build what's in the prompt.
-- No emerald theme on marketing pages.
 - No frontend-only permission checks. All authorization goes through `checkAccess` in Convex.
 - No threaded comments. Flat list only.
 - No email sending for invites. Link-based sharing only for v1.

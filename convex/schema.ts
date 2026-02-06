@@ -4,6 +4,19 @@ import { authTables } from "@convex-dev/auth/server";
 
 export default defineSchema({
   ...authTables,
+  // We need to extend the users table to index by email
+  users: defineTable({
+    name: v.optional(v.string()),
+    image: v.optional(v.string()),
+    email: v.optional(v.string()),
+    emailVerificationTime: v.optional(v.number()),
+    phone: v.optional(v.string()),
+    phoneVerificationTime: v.optional(v.number()),
+    isAnonymous: v.optional(v.boolean()),
+    // ...other fields from authTables.users
+    pictureUrl: v.optional(v.string()), // Custom field we added
+  })
+    .index("by_email", ["email"]), // Use only one index for email
 
   projects: defineTable({
     name: v.string(),
