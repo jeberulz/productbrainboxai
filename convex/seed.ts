@@ -1617,12 +1617,11 @@ export const seedDatabase = action({
         status: task.status,
         day: task.day,
         estimatedHours: task.estimatedHours,
-        actualHours: null,
+        actualHours: undefined,
         tools: task.tools,
         notes: task.notes,
         order: i,
-        dueDate: null,
-        completedAt: null,
+        dueDate: undefined,
       });
     }
 
@@ -1631,12 +1630,12 @@ export const seedDatabase = action({
       const d = DELIVERABLES[i];
       await ctx.runMutation(api.deliverables.create, {
         projectId,
-        taskId: null,
+        taskId: undefined,
         phaseId: phaseIds[d.phaseIndex],
         name: d.name,
         format: d.format,
         status: "not_started",
-        fileUrl: null,
+        fileUrl: undefined,
         dayDue: d.dayDue,
         order: i,
       });
