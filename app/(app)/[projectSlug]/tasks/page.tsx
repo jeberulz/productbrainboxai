@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo, useEffect } from "react";
 import { useParams } from "next/navigation";
 import { useQuery } from "convex/react";
 import { useMutation } from "convex/react";
@@ -62,6 +62,23 @@ export default function TasksPage() {
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+
+  // Listen for command palette task creation event
+  useEffect(() => {
+    const handleCreateTaskEvent = () => {
+      if (canEdit && project) {
+        setCreateOpen(true);
+      }
+    };
+
+    window.addEventListener("command-palette:create-task", handleCreateTaskEvent);
+    return () => {
+      window.removeEventListener(
+        "command-palette:create-task",
+        handleCreateTaskEvent
+      );
+    };
+  }, [canEdit, project]);
 
   // Task selection for keyboard navigation
   const {

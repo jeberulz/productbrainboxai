@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, FormEvent } from "react";
+import { useState, FormEvent, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuthActions } from "@convex-dev/auth/react";
+import { useConvexAuth } from "convex/react";
 import { toast } from "sonner";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -29,6 +30,7 @@ import { Field, FieldError } from "@/components/ui/field";
 
 export default function SignupPage() {
   const { signIn } = useAuthActions();
+  const { isAuthenticated } = useConvexAuth();
   const router = useRouter();
 
   const [name, setName] = useState("");
@@ -37,6 +39,13 @@ export default function SignupPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Redirect when authenticated
+  useEffect(() => {
+    if (isAuthenticated) {
+      router.push("/projects");
+    }
+  }, [isAuthenticated, router]);
 
   async function handleEmailSignUp(e: FormEvent) {
     e.preventDefault();
@@ -52,7 +61,7 @@ export default function SignupPage() {
         name,
         flow: "signUp",
       });
-      router.push("/app/projects");
+      // Don't redirect here - useEffect will handle it when isAuthenticated becomes true
     } catch (err) {
       const message =
         err instanceof Error
@@ -62,7 +71,6 @@ export default function SignupPage() {
       toast.error("Sign up failed", {
         description: message,
       });
-    } finally {
       setIsLoading(false);
     }
   }
@@ -72,7 +80,7 @@ export default function SignupPage() {
     setIsGoogleLoading(true);
 
     try {
-      await signIn("google", { redirectTo: "/app/projects" });
+      await signIn("google", { redirectTo: "/projects" });
     } catch (err) {
       const message =
         err instanceof Error

@@ -118,7 +118,13 @@ export function CommandPalette({
   );
 
   const handleCreateTask = useCallback(() => {
-    onCreateTask?.();
+    // Try the prop handler first (if provided by page)
+    if (onCreateTask) {
+      onCreateTask();
+    } else {
+      // Otherwise dispatch a custom event that pages can listen to
+      window.dispatchEvent(new CustomEvent("command-palette:create-task"));
+    }
     onOpenChange(false);
   }, [onCreateTask, onOpenChange]);
 

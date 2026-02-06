@@ -2,23 +2,35 @@
 
 import { useConvexAuth } from "convex/react";
 import { useRouter, usePathname } from "next/navigation";
-import { useEffect, ReactNode } from "react";
+import { useEffect, ReactNode, useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AppSidebar } from "@/components/app/app-sidebar";
 import { AppHeader } from "@/components/app/app-header";
+import { CommandPalette } from "@/components/app/command-palette";
+import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   const { isLoading, isAuthenticated } = useConvexAuth();
   const router = useRouter();
   const pathname = usePathname();
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
       router.push("/login");
     }
   }, [isLoading, isAuthenticated, router]);
+
+  const handleOpenCommandPalette = useCallback(() => {
+    setCommandPaletteOpen(true);
+  }, []);
+
+  // Global keyboard shortcuts
+  useKeyboardShortcuts({
+    onCommandPalette: handleOpenCommandPalette,
+  });
 
   if (isLoading) {
     return (
@@ -59,6 +71,10 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             </AnimatePresence>
           </main>
         </div>
+        <CommandPalette
+          open={commandPaletteOpen}
+          onOpenChange={setCommandPaletteOpen}
+        />
       </SidebarProvider>
     </TooltipProvider>
   );
