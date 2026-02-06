@@ -66,9 +66,9 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
 
       // Auto-link first user to seeded AutoCrew project (if it exists with placeholder userId)
       try {
-        const seedProject = await ctx.db
+        const seedProject = await (ctx.db as any)
           .query("projects")
-          .withIndex("by_slug", (q) => q.eq("slug", "autocrew"))
+          .withIndex("by_slug", (q: any) => q.eq("slug", "autocrew"))
           .first();
 
         if (seedProject && seedProject.userId === "seed-user-001") {
@@ -76,10 +76,10 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
           await ctx.db.patch(seedProject._id, { userId: userId as string, updatedAt: Date.now() });
 
           // Create projectMember entry if doesn't exist
-          const existingMember = await ctx.db
+          const existingMember = await (ctx.db as any)
             .query("projectMembers")
-            .withIndex("by_projectId", (q) => q.eq("projectId", seedProject._id))
-            .filter((q) => q.eq(q.field("userId"), userId as string))
+            .withIndex("by_projectId", (q: any) => q.eq("projectId", seedProject._id))
+            .filter((q: any) => q.eq(q.field("userId"), userId as string))
             .first();
 
           if (!existingMember) {
