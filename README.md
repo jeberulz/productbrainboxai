@@ -1,35 +1,72 @@
 # ProductBrainBox
 
-A product design sprint planning tool built for designers who ship. Think Linear, but purpose-built for design sprints.
-
-## What is ProductBrainBox?
-
-ProductBrainBox tracks tasks, deliverables, research, and daily schedules for design projects. Built for senior product designers who also code and want speed, keyboard shortcuts, and zero fluff.
-
-## Tech Stack
-
-- **Next.js 15** - App Router, server components
-- **Convex** - Real-time backend
-- **Better Auth** - Authentication
-- **shadcn/ui** - Lyra style, Emerald theme, Gray base
-- **Tailwind CSS v4**
-- **HugeIcons** - Icon library
-- **Geist** - Typography
-- **Framer Motion** - Animations
+A product design sprint planning tool built for designers who ship.
 
 ## Getting Started
 
-See the project README in [`/productbrainboxai`](./productbrainboxai/README.md) for development instructions.
+First, run the development server:
 
-For complete project rules and conventions, see [`claude.md`](./claude.md).
+```bash
+npm run dev
+# or
+yarn dev
+# or
+pnpm dev
+# or
+bun dev
+```
 
-## Key Features
+Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-- Task management with Linear-inspired UX
-- Kanban board view
-- Timeline and schedule views
-- Research hub for competitors, heuristics, and personas
-- Deliverables tracking
-- Command palette (Cmd+K)
-- Full keyboard navigation
-- Real-time collaboration via Convex
+You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+
+This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), the primary font for ProductBrainBox.
+
+## Project Documentation
+
+For complete project rules, tech stack details, and coding conventions, see [`../claude.md`](../claude.md).
+
+## Tech Stack
+
+- Next.js 15 (App Router)
+- Convex (real-time backend)
+- Better Auth
+- shadcn/ui (Lyra style, Emerald theme)
+- Tailwind CSS v4
+- HugeIcons
+- Geist font
+- Framer Motion
+
+## Key Commands
+
+- `npm run dev` - Start development server
+- `npm run build` - Build for production
+- `npm run start` - Start production server
+- `npm run lint` - Run ESLint
+
+## shadcn/ui Configuration
+
+ProductBrainBox uses the following shadcn configuration:
+
+- **Style**: Lyra
+- **Base Color**: Gray
+- **Theme**: Emerald
+- **Icon Library**: HugeIcons
+- **Font**: Geist
+
+See `../claude.md` for exact CSS variables and configuration details.
+
+## Learn More
+
+To learn more about the technologies used:
+
+- [Next.js Documentation](https://nextjs.org/docs)
+- [Convex Documentation](https://docs.convex.dev/)
+- [shadcn/ui Documentation](https://ui.shadcn.com/)
+- [Tailwind CSS Documentation](https://tailwindcss.com/docs)
+
+## Deploy on Vercel
+
+The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+
+Check out the [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
