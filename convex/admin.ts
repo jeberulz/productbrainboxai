@@ -499,15 +499,13 @@ export const linkSeedProjectToUser = internalMutation({
       await ctx.db.insert("projectMembers", {
         projectId: project._id,
         userId: userId,
-        email: user.email,
-        name: user.name,
+        email: user.email ?? "unknown@example.com",
+        name: user.name ?? "Unknown User",
         role: "owner",
         invitedBy: "system",
         inviteToken: `auto-link-${Date.now()}`,
         invitedAt: Date.now(),
         status: "accepted",
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
       });
     } else {
       // Update existing member to owner and accepted
