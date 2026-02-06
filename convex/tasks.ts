@@ -191,6 +191,26 @@ export const update = mutation({
 
     await ctx.db.patch(id, updates);
 
+    // Auto-update linked deliverables when task status changes
+    if (fields.status && fields.status !== existing.status) {
+      const linkedDeliverables = await ctx.db
+        .query("deliverables")
+        .withIndex("by_taskId", (q) => q.eq("taskId", id))
+        .collect();
+
+      for (const deliverable of linkedDeliverables) {
+        if (fields.status === "done" && deliverable.status !== "complete") {
+          await ctx.db.patch(deliverable._id, { status: "complete" as const });
+        } else if (fields.status === "in_review" && deliverable.status !== "complete" && deliverable.status !== "in_review") {
+          await ctx.db.patch(deliverable._id, { status: "in_review" as const });
+        } else if (fields.status === "in_progress" && deliverable.status === "not_started") {
+          await ctx.db.patch(deliverable._id, { status: "in_progress" as const });
+        } else if (fields.status !== "done" && existing.status === "done" && deliverable.status === "complete") {
+          await ctx.db.patch(deliverable._id, { status: "in_progress" as const });
+        }
+      }
+    }
+
     // Track significant changes in activity feed
     if (fields.status && fields.status !== existing.status) {
       await createActivity(ctx, {
@@ -255,6 +275,26 @@ export const updateStatus = mutation({
     }
 
     await ctx.db.patch(args.id, updates);
+
+    // Auto-update linked deliverables when task status changes
+    if (args.status !== existing.status) {
+      const linkedDeliverables = await ctx.db
+        .query("deliverables")
+        .withIndex("by_taskId", (q) => q.eq("taskId", args.id))
+        .collect();
+
+      for (const deliverable of linkedDeliverables) {
+        if (args.status === "done" && deliverable.status !== "complete") {
+          await ctx.db.patch(deliverable._id, { status: "complete" as const });
+        } else if (args.status === "in_review" && deliverable.status !== "complete" && deliverable.status !== "in_review") {
+          await ctx.db.patch(deliverable._id, { status: "in_review" as const });
+        } else if (args.status === "in_progress" && deliverable.status === "not_started") {
+          await ctx.db.patch(deliverable._id, { status: "in_progress" as const });
+        } else if (args.status !== "done" && existing.status === "done" && deliverable.status === "complete") {
+          await ctx.db.patch(deliverable._id, { status: "in_progress" as const });
+        }
+      }
+    }
 
     // Track activity for status change
     if (args.status !== existing.status) {

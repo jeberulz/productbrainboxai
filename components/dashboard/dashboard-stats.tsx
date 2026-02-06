@@ -51,6 +51,9 @@ export function DashboardStats({ tasks, deliverables }: DashboardStatsProps) {
         : 0;
 
     const totalHours = tasks.reduce((sum, t) => sum + t.estimatedHours, 0);
+    const remainingHours = tasks
+      .filter((t) => t.status !== "done" && t.status !== "cancelled")
+      .reduce((sum, t) => sum + t.estimatedHours, 0);
     const actualHours = tasks.reduce(
       (sum, t) => sum + (t.actualHours ?? 0),
       0
@@ -58,7 +61,7 @@ export function DashboardStats({ tasks, deliverables }: DashboardStatsProps) {
     const hoursSubtitle =
       actualHours > 0
         ? `${actualHours}h logged of ${totalHours}h`
-        : `${totalHours}h estimated total`;
+        : `${remainingHours}h remaining of ${totalHours}h`;
 
     return [
       {
@@ -87,7 +90,7 @@ export function DashboardStats({ tasks, deliverables }: DashboardStatsProps) {
       },
       {
         label: "Hours",
-        value: totalHours,
+        value: actualHours > 0 ? actualHours : remainingHours,
         subtitle: hoursSubtitle,
         icon: Clock01Icon,
         iconClassName:

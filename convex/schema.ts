@@ -102,7 +102,8 @@ export default defineSchema({
     order: v.number(),
   })
     .index("by_projectId", ["projectId"])
-    .index("by_phaseId", ["phaseId"]),
+    .index("by_phaseId", ["phaseId"])
+    .index("by_taskId", ["taskId"]),
 
   research: defineTable({
     projectId: v.id("projects"),
