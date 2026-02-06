@@ -1,6 +1,6 @@
 import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
-import { extractUserId } from "./lib/permissions";
+import { extractUserId, checkAccess } from "./lib/permissions";
 
 export const getByUser = query({
   args: {},
@@ -100,6 +100,10 @@ export const create = mutation({
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Unauthorized");
+
+    // Validate projectId exists and calling user has access
+    const userId = extractUserId(identity.subject);
+    await checkAccess(ctx, args.projectId, userId, "viewer");
 
     const id = await ctx.db.insert("notifications", {
       ...args,

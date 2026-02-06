@@ -135,6 +135,68 @@ export const linkUserToSeededProject = internalMutation({
 });
 
 /**
+ * Reset the AutoCrew project to initial state.
+ * - All tasks set to "backlog" status
+ * - All deliverables set to "not_started" status
+ * - Clear any completedAt timestamps and actualHours
+ * 
+ * Run with: npx convex run admin:resetProjectToInitialState
+ */
+export const resetProjectToInitialState = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    // Find the AutoCrew project
+    const project = await ctx.db
+      .query("projects")
+      .withIndex("by_slug", (q) => q.eq("slug", "autocrew"))
+      .first();
+
+    if (!project) {
+      return {
+        status: "error",
+        message: "Project 'autocrew' not found. Please run 'npx convex run seed:seedDatabase' first.",
+      };
+    }
+
+    // Reset all tasks to backlog
+    const tasks = await ctx.db
+      .query("tasks")
+      .withIndex("by_projectId", (q) => q.eq("projectId", project._id))
+      .collect();
+
+    let tasksReset = 0;
+    for (const task of tasks) {
+      await ctx.db.patch(task._id, {
+        status: "backlog",
+        actualHours: undefined,
+        completedAt: undefined,
+        updatedAt: Date.now(),
+      });
+      tasksReset++;
+    }
+
+    // Reset all deliverables to not_started
+    const deliverables = await ctx.db
+      .query("deliverables")
+      .withIndex("by_projectId", (q) => q.eq("projectId", project._id))
+      .collect();
+
+    let deliverablesReset = 0;
+    for (const d of deliverables) {
+      await ctx.db.patch(d._id, {
+        status: "not_started",
+      });
+      deliverablesReset++;
+    }
+
+    return {
+      status: "success",
+      message: `Reset ${tasksReset} tasks to "backlog" and ${deliverablesReset} deliverables to "not_started". Project is ready for fresh design work!`,
+    };
+  },
+});
+
+/**
  * Debug query to check database state and identity format
  * Run with: npx convex run admin:debugProjectAccess
  */

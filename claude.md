@@ -8,6 +8,8 @@ ProductBrainBox is the brainbox for product designers. A dedicated workspace to 
 
 Target user: Senior product designers who also code. They want speed, keyboard shortcuts, and zero fluff.
 
+**Note:** The marketing/landing page (productbrainbox.ai homepage) is built and maintained in a **separate repository**. This codebase contains only the authenticated application.
+
 ## Tech Stack
 
 - Next.js 15 (App Router, server components by default, client components only when needed)
@@ -184,25 +186,26 @@ import { Home01Icon, Settings01Icon, ChartIcon } from 'hugeicons-react';
 
 ### File Structure
 ```
-src/
-  app/
-    (auth)/               # Login, signup
-    invite/[token]/       # Invite acceptance page (public, redirects to auth if needed)
-    (app)/                # Authenticated app routes
-      layout.tsx          # App shell with sidebar
-      notifications/      # Notification center
-      [projectSlug]/      # Project-specific pages
-        settings/members/ # Project members management (owner only)
-  components/             # Reusable components (by domain)
-    comments/             # CommentList, CommentInput, MentionDropdown
-    collaboration/        # InviteDialog, MemberList, AvatarStack, RoleBadge
-    notifications/        # NotificationBell, NotificationDropdown
-  convex/                 # Convex backend
-    lib/                  # Shared utilities (permissions.ts)
-  lib/                    # Frontend utilities, helpers, constants
-  hooks/                  # Custom React hooks
-  styles/                 # Global styles
+app/
+  (auth)/               # Login, signup
+  invite/[token]/       # Invite acceptance page (public, redirects to auth if needed)
+  (app)/                # Authenticated app routes
+    layout.tsx          # App shell with sidebar
+    notifications/      # Notification center
+    [projectSlug]/      # Project-specific pages
+      settings/members/ # Project members management (owner only)
+components/             # Reusable components (by domain)
+  comments/             # CommentList, CommentInput, MentionDropdown
+  collaboration/        # InviteDialog, MemberList, AvatarStack, RoleBadge
+  notifications/        # NotificationBell, NotificationDropdown
+convex/                 # Convex backend
+  lib/                  # Shared utilities (permissions.ts)
+lib/                    # Frontend utilities, helpers, constants
+hooks/                  # Custom React hooks
+styles/                 # Global styles
 ```
+
+**Note:** No `(marketing)` route group - the marketing site is in a separate repository.
 
 ### Naming
 - Components: PascalCase (`TaskRow.tsx`)
