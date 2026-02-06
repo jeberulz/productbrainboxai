@@ -1,0 +1,202 @@
+import { defineSchema, defineTable } from "convex/server";
+import { v } from "convex/values";
+import { authTables } from "@convex-dev/auth/server";
+
+export default defineSchema({
+  ...authTables,
+
+  projects: defineTable({
+    name: v.string(),
+    description: v.string(),
+    slug: v.string(),
+    status: v.union(
+      v.literal("active"),
+      v.literal("archived"),
+      v.literal("completed")
+    ),
+    startDate: v.string(),
+    endDate: v.string(),
+    userId: v.string(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_slug", ["slug"])
+    .index("by_userId", ["userId"]),
+
+  phases: defineTable({
+    projectId: v.id("projects"),
+    name: v.string(),
+    description: v.string(),
+    order: v.number(),
+    color: v.string(),
+    startDay: v.number(),
+    endDay: v.number(),
+  }).index("by_projectId", ["projectId"]),
+
+  tasks: defineTable({
+    projectId: v.id("projects"),
+    phaseId: v.id("phases"),
+    identifier: v.string(),
+    title: v.string(),
+    description: v.string(),
+    deliverable: v.string(),
+    priority: v.union(
+      v.literal("urgent"),
+      v.literal("high"),
+      v.literal("medium"),
+      v.literal("low"),
+      v.literal("none")
+    ),
+    status: v.union(
+      v.literal("backlog"),
+      v.literal("todo"),
+      v.literal("in_progress"),
+      v.literal("in_review"),
+      v.literal("done"),
+      v.literal("cancelled")
+    ),
+    day: v.number(),
+    estimatedHours: v.number(),
+    actualHours: v.optional(v.number()),
+    tools: v.array(v.string()),
+    notes: v.string(),
+    order: v.number(),
+    dueDate: v.optional(v.string()),
+    completedAt: v.optional(v.number()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_projectId", ["projectId"])
+    .index("by_phaseId", ["phaseId"])
+    .index("by_status", ["status"])
+    .index("by_projectId_status", ["projectId", "status"]),
+
+  deliverables: defineTable({
+    projectId: v.id("projects"),
+    taskId: v.optional(v.id("tasks")),
+    phaseId: v.id("phases"),
+    name: v.string(),
+    format: v.string(),
+    status: v.union(
+      v.literal("not_started"),
+      v.literal("in_progress"),
+      v.literal("in_review"),
+      v.literal("complete")
+    ),
+    fileUrl: v.optional(v.string()),
+    assigneeId: v.optional(v.string()),
+    dayDue: v.number(),
+    order: v.number(),
+  })
+    .index("by_projectId", ["projectId"])
+    .index("by_phaseId", ["phaseId"]),
+
+  research: defineTable({
+    projectId: v.id("projects"),
+    category: v.union(
+      v.literal("competitor"),
+      v.literal("heuristic"),
+      v.literal("persona"),
+      v.literal("reference"),
+      v.literal("note")
+    ),
+    title: v.string(),
+    content: v.string(),
+    score: v.optional(v.number()),
+    tags: v.array(v.string()),
+    order: v.number(),
+  })
+    .index("by_projectId", ["projectId"])
+    .index("by_category", ["projectId", "category"]),
+
+  dailySchedule: defineTable({
+    projectId: v.id("projects"),
+    day: v.number(),
+    date: v.string(),
+    phase: v.string(),
+    morningBlock: v.string(),
+    afternoonBlock: v.string(),
+    deliverables: v.string(),
+    totalHours: v.number(),
+  }).index("by_projectId", ["projectId"]),
+
+  activity: defineTable({
+    projectId: v.id("projects"),
+    taskId: v.optional(v.id("tasks")),
+    action: v.string(),
+    details: v.string(),
+    userId: v.string(),
+    userName: v.string(),
+    userAvatarUrl: v.optional(v.string()),
+    createdAt: v.number(),
+  })
+    .index("by_projectId", ["projectId"])
+    .index("by_createdAt", ["projectId", "createdAt"]),
+
+  projectMembers: defineTable({
+    projectId: v.id("projects"),
+    userId: v.optional(v.string()),
+    email: v.string(),
+    name: v.string(),
+    avatarUrl: v.optional(v.string()),
+    role: v.union(
+      v.literal("owner"),
+      v.literal("collaborator"),
+      v.literal("viewer")
+    ),
+    invitedBy: v.string(),
+    inviteToken: v.string(),
+    invitedAt: v.number(),
+    acceptedAt: v.optional(v.number()),
+    status: v.union(
+      v.literal("pending"),
+      v.literal("accepted"),
+      v.literal("declined")
+    ),
+  })
+    .index("by_projectId", ["projectId"])
+    .index("by_userId", ["userId"])
+    .index("by_inviteToken", ["inviteToken"])
+    .index("by_email", ["email"]),
+
+  comments: defineTable({
+    projectId: v.id("projects"),
+    parentType: v.union(v.literal("task"), v.literal("deliverable")),
+    parentId: v.string(),
+    authorId: v.string(),
+    authorName: v.string(),
+    authorAvatarUrl: v.optional(v.string()),
+    body: v.string(),
+    mentions: v.array(v.string()),
+    isEdited: v.boolean(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_parentId", ["parentId"])
+    .index("by_projectId", ["projectId"]),
+
+  notifications: defineTable({
+    userId: v.string(),
+    projectId: v.id("projects"),
+    type: v.union(
+      v.literal("mention"),
+      v.literal("comment"),
+      v.literal("status_change"),
+      v.literal("deliverable_complete"),
+      v.literal("invite")
+    ),
+    title: v.string(),
+    body: v.string(),
+    linkType: v.union(
+      v.literal("task"),
+      v.literal("deliverable"),
+      v.literal("project"),
+      v.literal("invite")
+    ),
+    linkId: v.string(),
+    isRead: v.boolean(),
+    createdAt: v.number(),
+  })
+    .index("by_userId", ["userId"])
+    .index("by_userId_unread", ["userId", "isRead"]),
+});

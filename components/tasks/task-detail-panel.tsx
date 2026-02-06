@@ -1,0 +1,120 @@
+"use client";
+
+import { useCallback } from "react";
+import { useMutation } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import { toast } from "sonner";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { TaskDetailHeader } from "@/components/tasks/task-detail-header";
+import { TaskDetailFields } from "@/components/tasks/task-detail-fields";
+import { TaskDetailDescription } from "@/components/tasks/task-detail-description";
+import { TaskDetailActivity } from "@/components/tasks/task-detail-activity";
+import type { Task, Phase } from "@/lib/types";
+
+interface TaskDetailPanelProps {
+  task: Task | null;
+  phases: Phase[];
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  canEdit: boolean;
+}
+
+export function TaskDetailPanel({
+  task,
+  phases,
+  open,
+  onOpenChange,
+  canEdit,
+}: TaskDetailPanelProps) {
+  const updateTask = useMutation(api.tasks.update);
+  const updateStatus = useMutation(api.tasks.updateStatus);
+  const updatePriority = useMutation(api.tasks.updatePriority);
+
+  const handleFieldUpdate = useCallback(
+    async (field: string, value: unknown) => {
+      if (!task) return;
+
+      try {
+        if (field === "status") {
+          await updateStatus({
+            id: task._id,
+            status: value as Task["status"],
+          });
+        } else if (field === "priority") {
+          await updatePriority({
+            id: task._id,
+            priority: value as Task["priority"],
+          });
+        } else {
+          await updateTask({
+            id: task._id,
+            [field]: value,
+          });
+        }
+      } catch {
+        toast.error(`Failed to update ${field}`);
+      }
+    },
+    [task, updateTask, updateStatus, updatePriority]
+  );
+
+  const handleDescriptionSave = useCallback(
+    async (description: string) => {
+      if (!task) return;
+      try {
+        await updateTask({ id: task._id, description });
+      } catch {
+        toast.error("Failed to update description");
+      }
+    },
+    [task, updateTask]
+  );
+
+  if (!task) return null;
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        side="right"
+        className="w-full sm:max-w-[480px]"
+        showCloseButton
+      >
+        {/* Visually hidden title for accessibility */}
+        <SheetHeader className="sr-only">
+          <SheetTitle>{task.title}</SheetTitle>
+        </SheetHeader>
+
+        <ScrollArea className="h-full">
+          <div className="flex flex-col">
+            {/* Header with title, status, priority */}
+            <TaskDetailHeader task={task} canEdit={canEdit} />
+
+            {/* Field grid */}
+            <TaskDetailFields
+              task={task}
+              phases={phases}
+              canEdit={canEdit}
+              onUpdate={handleFieldUpdate}
+            />
+
+            {/* Description */}
+            <TaskDetailDescription
+              description={task.description}
+              canEdit={canEdit}
+              onSave={handleDescriptionSave}
+            />
+
+            {/* Activity feed */}
+            <TaskDetailActivity taskId={task._id} />
+          </div>
+        </ScrollArea>
+      </SheetContent>
+    </Sheet>
+  );
+}

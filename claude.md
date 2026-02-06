@@ -13,7 +13,7 @@ Target user: Senior product designers who also code. They want speed, keyboard s
 - Next.js 15 (App Router, server components by default, client components only when needed)
 - Convex (real-time backend, no REST APIs, no polling)
 - Better Auth (authentication)
-- shadcn/ui (base components — Lyra style, Emerald theme, Gray base, Radix UI)
+- shadcn/ui (Lyra style, Emerald theme, Gray base, Radix UI)
 - Tailwind CSS v4
 - HugeIcons (icon library — NOT Lucide)
 - Geist font (NOT Inter)
@@ -42,7 +42,6 @@ https://ui.shadcn.com/create?base=radix&style=lyra&baseColor=gray&theme=emerald&
 
 ### shadcn Init Command
 
-When initializing shadcn, use these exact settings:
 ```bash
 npx shadcn@latest init \
   --style lyra \
@@ -53,8 +52,6 @@ npx shadcn@latest init \
 ```
 
 ### CSS Theme Variables (copy into globals.css exactly)
-
-These are the exact OKLCH values for the Emerald theme with Gray base in Lyra style. Use these verbatim.
 
 ```css
 @layer base {
@@ -199,12 +196,19 @@ src/
   app/
     (marketing)/          # Public pages (landing, pricing)
     (auth)/               # Login, signup
+    invite/[token]/       # Invite acceptance page (public, redirects to auth if needed)
     (app)/                # Authenticated app routes
       layout.tsx          # App shell with sidebar
+      notifications/      # Notification center
       [projectSlug]/      # Project-specific pages
+        settings/members/ # Project members management (owner only)
   components/             # Reusable components (by domain)
+    comments/             # CommentList, CommentInput, MentionDropdown
+    collaboration/        # InviteDialog, MemberList, AvatarStack, RoleBadge
+    notifications/        # NotificationBell, NotificationDropdown
   convex/                 # Convex backend
-  lib/                    # Utilities, helpers, constants
+    lib/                  # Shared utilities (permissions.ts)
+  lib/                    # Frontend utilities, helpers, constants
   hooks/                  # Custom React hooks
   styles/                 # Global styles
 ```
@@ -227,11 +231,14 @@ src/
 
 ### Convex Rules
 - Schema in `convex/schema.ts`
-- One file per table: `convex/tasks.ts`, `convex/projects.ts`, etc.
+- One file per table: `convex/tasks.ts`, `convex/projects.ts`, `convex/comments.ts`, etc.
 - `query` for reads, `mutation` for writes, `action` for external calls
 - Every mutation returns the created/updated record ID
 - Seed data in `convex/seed.ts` as an action
-- Index frequently queried fields (projectId, phaseId, status)
+- Index frequently queried fields (projectId, phaseId, status, userId)
+- **Authorization**: Every query and mutation that touches project data must call `checkAccess` from `convex/lib/permissions.ts`. Frontend guards hide UI, but enforcement is always server-side.
+- Role hierarchy: owner > collaborator > viewer. A check for "collaborator" also passes for "owner".
+- Comments and notifications are created in the same mutation (e.g. creating a comment with @mentions also creates notification records in one transaction)
 
 ### Animation Rules
 - Page transitions: 150ms fade (Framer Motion AnimatePresence)
@@ -262,33 +269,40 @@ Implement globally via `useKeyboardShortcuts` hook:
 - Keyboard shortcuts with hint badges in tooltips
 - 150-200ms page transitions
 - Hover reveals for secondary actions
-- Inline editing on click
-- Drag-and-drop for task reordering
+- Inline editing on click (owner only — hide edit affordances for collaborators/viewers)
+- Drag-and-drop for task reordering (owner only)
 - Toasts: shadcn Sonner (bottom-right, 3s auto-dismiss)
 - Skeleton screens + optimistic updates (no spinners)
 - Dropdowns/selects: shadcn DropdownMenu, Select (subtle accent)
 - Dialogs: shadcn Dialog/AlertDialog (card bg)
 - Tables: shadcn Table
-- Badges: shadcn Badge for status/priority/phase
+- Badges: shadcn Badge for status/priority/phase/role
+- Comments: flat list at bottom of task detail. @mention dropdown triggered by `@` key.
+- Notifications: bell icon in top bar. Dropdown with unread items. Emerald dot for unread count.
+- Member avatars: small avatar stack in top bar showing project members. Use shadcn Avatar with fallback initials.
 
 ---
 
 ## Build Priorities
 
-1. Convex schema + seed data
+1. Convex schema + seed data (all tables including projectMembers, comments, notifications)
 2. Auth (Better Auth with email + Google)
 3. App shell (sidebar, routing, Lyra/Emerald dark theme)
 4. Task list view (most important — spend extra time)
 5. Task detail slide-over
-6. Board view (Kanban)
-7. Project dashboard
-8. Deliverables view
-9. Schedule view
-10. Research hub
-11. Timeline view
-12. Command palette
-13. Landing page (own design)
-14. Polish (animations, empty states, error handling)
+6. Comments on tasks (comment list, input, @mentions, comment count badges)
+7. Authorization layer (`checkAccess` utility, add to all Convex functions)
+8. Invite flow (settings > members, invite dialog, /invite/[token] page)
+9. Notifications (bell icon, dropdown, triggers on mentions/comments/invites)
+10. Board view (Kanban)
+11. Project dashboard
+12. Deliverables view (with assignee + collaborator permissions)
+13. Schedule view
+14. Research hub
+15. Timeline view
+16. Command palette
+17. Landing page (own design)
+18. Polish (animations, empty states, error handling)
 
 ## Quality Checklist
 
@@ -305,6 +319,10 @@ Implement globally via `useKeyboardShortcuts` hook:
 - [ ] No `any` types
 - [ ] Mobile doesn't break
 - [ ] shadcn components use Lyra style
+- [ ] All Convex functions that touch project data call `checkAccess`
+- [ ] Collaborators cannot edit tasks/phases/settings (server-side enforced)
+- [ ] Viewers cannot comment or edit anything (server-side enforced)
+- [ ] UI hides actions the current user's role cannot perform
 
 ## Things to Avoid
 
@@ -321,6 +339,9 @@ Implement globally via `useKeyboardShortcuts` hook:
 - No manual color values. CSS variables only.
 - No scope creep. Build what's in the prompt.
 - No emerald theme on marketing pages.
+- No frontend-only permission checks. All authorization goes through `checkAccess` in Convex.
+- No threaded comments. Flat list only.
+- No email sending for invites. Link-based sharing only for v1.
 
 ## Seed Data
 

@@ -1,0 +1,121 @@
+import { query, mutation } from "./_generated/server";
+import { v } from "convex/values";
+import { checkAccess } from "./lib/permissions";
+
+export const getByParent = query({
+  args: { parentId: v.string(), projectId: v.id("projects") },
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Unauthorized");
+    await checkAccess(ctx, args.projectId, identity.subject, "viewer");
+
+    const comments = await ctx.db
+      .query("comments")
+      .withIndex("by_parentId", (q) => q.eq("parentId", args.parentId))
+      .collect();
+    return comments.sort((a, b) => a.createdAt - b.createdAt);
+  },
+});
+
+export const create = mutation({
+  args: {
+    projectId: v.id("projects"),
+    parentType: v.union(v.literal("task"), v.literal("deliverable")),
+    parentId: v.string(),
+    authorId: v.string(),
+    authorName: v.string(),
+    authorAvatarUrl: v.optional(v.string()),
+    body: v.string(),
+    mentions: v.array(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Unauthorized");
+    // Viewers cannot comment; collaborators and owners can
+    await checkAccess(ctx, args.projectId, identity.subject, "collaborator");
+
+    const now = Date.now();
+    const id = await ctx.db.insert("comments", {
+      ...args,
+      // Enforce that the authorId is the authenticated user
+      authorId: identity.subject,
+      isEdited: false,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    // Create notification for each mentioned user
+    for (const mentionedUserId of args.mentions) {
+      // Don't notify the author about their own mention
+      if (mentionedUserId === identity.subject) continue;
+
+      await ctx.db.insert("notifications", {
+        userId: mentionedUserId,
+        projectId: args.projectId,
+        type: "mention",
+        title: `${args.authorName} mentioned you`,
+        body: args.body.length > 100 ? args.body.slice(0, 100) + "..." : args.body,
+        linkType: args.parentType,
+        linkId: args.parentId,
+        isRead: false,
+        createdAt: now,
+      });
+    }
+
+    return id;
+  },
+});
+
+export const update = mutation({
+  args: {
+    id: v.id("comments"),
+    body: v.string(),
+    mentions: v.array(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Unauthorized");
+
+    const existing = await ctx.db.get(args.id);
+    if (!existing) throw new Error("Comment not found");
+
+    // Check project access first (at least collaborator)
+    const { role } = await checkAccess(ctx, existing.projectId, identity.subject, "collaborator");
+
+    // Only the comment author or a project owner can edit
+    if (existing.authorId !== identity.subject && role !== "owner") {
+      throw new Error("Only the comment author or project owner can edit this comment");
+    }
+
+    await ctx.db.patch(args.id, {
+      body: args.body,
+      mentions: args.mentions,
+      isEdited: true,
+      updatedAt: Date.now(),
+    });
+
+    return args.id;
+  },
+});
+
+export const remove = mutation({
+  args: { id: v.id("comments") },
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Unauthorized");
+
+    const existing = await ctx.db.get(args.id);
+    if (!existing) throw new Error("Comment not found");
+
+    // Check project access first (at least collaborator)
+    const { role } = await checkAccess(ctx, existing.projectId, identity.subject, "collaborator");
+
+    // Only the comment author or a project owner can delete
+    if (existing.authorId !== identity.subject && role !== "owner") {
+      throw new Error("Only the comment author or project owner can delete this comment");
+    }
+
+    await ctx.db.delete(args.id);
+    return args.id;
+  },
+});

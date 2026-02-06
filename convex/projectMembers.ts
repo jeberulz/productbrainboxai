@@ -1,0 +1,174 @@
+import { query, mutation } from "./_generated/server";
+import { v } from "convex/values";
+import { checkAccess } from "./lib/permissions";
+
+export const getByProject = query({
+  args: { projectId: v.id("projects") },
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Unauthorized");
+    await checkAccess(ctx, args.projectId, identity.subject, "viewer");
+
+    return await ctx.db
+      .query("projectMembers")
+      .withIndex("by_projectId", (q) => q.eq("projectId", args.projectId))
+      .collect();
+  },
+});
+
+export const getByInviteToken = query({
+  args: { inviteToken: v.string() },
+  handler: async (ctx, args) => {
+    // Token-based lookup is accessible without project-level auth
+    // because the user needs to see the invite before accepting it.
+    // The token itself acts as the authorization secret.
+    const member = await ctx.db
+      .query("projectMembers")
+      .withIndex("by_inviteToken", (q) =>
+        q.eq("inviteToken", args.inviteToken)
+      )
+      .first();
+
+    if (!member) return null;
+
+    const project = await ctx.db.get(member.projectId);
+
+    return {
+      ...member,
+      projectName: project?.name ?? "Unknown Project",
+      projectSlug: project?.slug ?? "",
+    };
+  },
+});
+
+export const invite = mutation({
+  args: {
+    projectId: v.id("projects"),
+    email: v.string(),
+    name: v.string(),
+    role: v.union(
+      v.literal("owner"),
+      v.literal("collaborator"),
+      v.literal("viewer")
+    ),
+  },
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Unauthorized");
+    await checkAccess(ctx, args.projectId, identity.subject, "owner");
+
+    // Check if the email is already a member of this project
+    const existing = await ctx.db
+      .query("projectMembers")
+      .withIndex("by_email", (q) => q.eq("email", args.email))
+      .filter((q) => q.eq(q.field("projectId"), args.projectId))
+      .first();
+
+    if (existing) {
+      throw new Error("User is already a member or has a pending invite");
+    }
+
+    // Generate a unique invite token
+    const inviteToken = crypto.randomUUID();
+
+    const id = await ctx.db.insert("projectMembers", {
+      projectId: args.projectId,
+      email: args.email,
+      name: args.name,
+      role: args.role,
+      invitedBy: identity.subject,
+      inviteToken,
+      invitedAt: Date.now(),
+      status: "pending",
+    });
+    return { id, inviteToken };
+  },
+});
+
+export const acceptInvite = mutation({
+  args: {
+    inviteToken: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Unauthorized");
+
+    const member = await ctx.db
+      .query("projectMembers")
+      .withIndex("by_inviteToken", (q) =>
+        q.eq("inviteToken", args.inviteToken)
+      )
+      .first();
+
+    if (!member) throw new Error("Invalid invite token");
+    if (member.status !== "pending") throw new Error("Invite already processed");
+
+    await ctx.db.patch(member._id, {
+      userId: identity.subject,
+      name: identity.name ?? member.name,
+      avatarUrl: identity.pictureUrl ?? undefined,
+      status: "accepted",
+      acceptedAt: Date.now(),
+    });
+
+    return member._id;
+  },
+});
+
+export const declineInvite = mutation({
+  args: { inviteToken: v.string() },
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Unauthorized");
+
+    const member = await ctx.db
+      .query("projectMembers")
+      .withIndex("by_inviteToken", (q) =>
+        q.eq("inviteToken", args.inviteToken)
+      )
+      .first();
+
+    if (!member) throw new Error("Invalid invite token");
+    if (member.status !== "pending") throw new Error("Invite already processed");
+
+    await ctx.db.patch(member._id, { status: "declined" });
+    return member._id;
+  },
+});
+
+export const removeMember = mutation({
+  args: { memberId: v.id("projectMembers") },
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Unauthorized");
+
+    const existing = await ctx.db.get(args.memberId);
+    if (!existing) throw new Error("Member not found");
+    await checkAccess(ctx, existing.projectId, identity.subject, "owner");
+
+    await ctx.db.delete(args.memberId);
+    return args.memberId;
+  },
+});
+
+export const changeRole = mutation({
+  args: {
+    memberId: v.id("projectMembers"),
+    role: v.union(
+      v.literal("owner"),
+      v.literal("collaborator"),
+      v.literal("viewer")
+    ),
+  },
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Unauthorized");
+
+    const existing = await ctx.db.get(args.memberId);
+    if (!existing) throw new Error("Member not found");
+    await checkAccess(ctx, existing.projectId, identity.subject, "owner");
+
+    await ctx.db.patch(args.memberId, { role: args.role });
+    return args.memberId;
+  },
+});

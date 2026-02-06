@@ -124,3 +124,32 @@
     @apply bg-background text-foreground;
   }
 }
+
+@layer utilities {
+  /* Hover animations - 100ms opacity (CSS only) */
+  .hover-reveal {
+    @apply opacity-0 transition-opacity duration-100 ease-linear;
+  }
+  .hover-reveal:hover,
+  .group:hover .hover-reveal {
+    @apply opacity-100;
+  }
+
+  /* Status change animations - 150ms color transition */
+  .status-transition {
+    @apply transition-colors duration-150 ease-linear;
+  }
+
+  /* Smooth sidebar collapse animation */
+  .sidebar-transition {
+    @apply transition-all duration-200 ease-linear;
+  }
+
+  /* Sonner toast styling */
+  .toaster {
+    --normal-bg: var(--popover);
+    --normal-text: var(--popover-foreground);
+    --normal-border: var(--border);
+    --border-radius: var(--radius);
+  }
+}

@@ -1,0 +1,106 @@
+import { query, mutation } from "./_generated/server";
+import { v } from "convex/values";
+
+export const getByUser = query({
+  args: {},
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Unauthorized");
+
+    return await ctx.db
+      .query("notifications")
+      .withIndex("by_userId", (q) => q.eq("userId", identity.subject))
+      .order("desc")
+      .take(50);
+  },
+});
+
+export const getUnreadCount = query({
+  args: {},
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Unauthorized");
+
+    const unread = await ctx.db
+      .query("notifications")
+      .withIndex("by_userId_unread", (q) =>
+        q.eq("userId", identity.subject).eq("isRead", false)
+      )
+      .collect();
+    return unread.length;
+  },
+});
+
+export const markAsRead = mutation({
+  args: { id: v.id("notifications") },
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Unauthorized");
+
+    const existing = await ctx.db.get(args.id);
+    if (!existing) throw new Error("Notification not found");
+
+    // Users can only mark their own notifications as read
+    if (existing.userId !== identity.subject) {
+      throw new Error("Access denied");
+    }
+
+    await ctx.db.patch(args.id, { isRead: true });
+    return args.id;
+  },
+});
+
+export const markAllAsRead = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Unauthorized");
+
+    const unread = await ctx.db
+      .query("notifications")
+      .withIndex("by_userId_unread", (q) =>
+        q.eq("userId", identity.subject).eq("isRead", false)
+      )
+      .collect();
+
+    for (const notification of unread) {
+      await ctx.db.patch(notification._id, { isRead: true });
+    }
+
+    return unread.length;
+  },
+});
+
+export const create = mutation({
+  args: {
+    userId: v.string(),
+    projectId: v.id("projects"),
+    type: v.union(
+      v.literal("mention"),
+      v.literal("comment"),
+      v.literal("status_change"),
+      v.literal("deliverable_complete"),
+      v.literal("invite")
+    ),
+    title: v.string(),
+    body: v.string(),
+    linkType: v.union(
+      v.literal("task"),
+      v.literal("deliverable"),
+      v.literal("project"),
+      v.literal("invite")
+    ),
+    linkId: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Unauthorized");
+
+    const id = await ctx.db.insert("notifications", {
+      ...args,
+      isRead: false,
+      createdAt: Date.now(),
+    });
+    return id;
+  },
+});
