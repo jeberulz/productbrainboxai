@@ -436,18 +436,6 @@ export const seedDatabase = internalMutation({
     for (let i = 0; i < TASKS.length; i++) {
       const task = TASKS[i];
 
-      // Set status based on day (demo progress)
-      let status = task.status;
-      let completedAt = undefined;
-      if (task.day <= 2) {
-        // Days 1-2: completed tasks
-        status = "done";
-        completedAt = now - (14 - task.day) * 24 * 60 * 60 * 1000; // Completed in the past
-      } else if (task.day === 3) {
-        // Day 3: in progress
-        status = "in_progress";
-      }
-
       const taskId = await ctx.db.insert("tasks", {
         projectId,
         phaseId: phaseIds[task.phaseIndex],
@@ -456,13 +444,12 @@ export const seedDatabase = internalMutation({
         description: "",
         deliverable: task.deliverable,
         priority: task.priority,
-        status,
+        status: "backlog", // All tasks start in backlog for fresh project
         day: task.day,
         estimatedHours: task.estimatedHours,
         tools: task.tools,
         notes: task.notes,
         order: i,
-        completedAt,
         createdAt: now,
         updatedAt: now,
       });
@@ -480,23 +467,13 @@ export const seedDatabase = internalMutation({
       const d = DELIVERABLES[i];
       const linkedTaskId = deliverableToTaskMap.get(i);
 
-      // Set status based on day due (demo progress)
-      let status: "not_started" | "in_progress" | "in_review" | "complete" = "not_started";
-      if (d.dayDue <= 2) {
-        // Days 1-2: completed deliverables
-        status = "complete";
-      } else if (d.dayDue === 3) {
-        // Day 3: in progress
-        status = "in_progress";
-      }
-
       await ctx.db.insert("deliverables", {
         projectId,
         taskId: linkedTaskId,
         phaseId: phaseIds[d.phaseIndex],
         name: d.name,
         format: d.format,
-        status,
+        status: "not_started", // All deliverables start as not_started for fresh project
         dayDue: d.dayDue,
         order: i,
       });
