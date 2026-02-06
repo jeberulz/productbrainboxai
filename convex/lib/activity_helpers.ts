@@ -1,5 +1,6 @@
 import { MutationCtx } from "../_generated/server";
 import { Id } from "../_generated/dataModel";
+import { internal } from "../_generated/api";
 import { extractUserId } from "./permissions";
 
 /**
@@ -40,6 +41,8 @@ export async function createActivity(
     const userName = user?.name || identity.name || "Unknown User";
     const userAvatarUrl = user?.image || identity.pictureUrl;
 
+    const now = Date.now();
+
     // Insert activity entry
     const activityId = await ctx.db.insert("activity", {
       projectId: params.projectId,
@@ -49,8 +52,24 @@ export async function createActivity(
       userId: userId,
       userName: userName,
       userAvatarUrl: userAvatarUrl,
-      createdAt: Date.now(),
+      createdAt: now,
     });
+
+    // Schedule email notifications to project members
+    await ctx.scheduler.runAfter(
+      0,
+      internal.emailNotifications.notifyProjectMembersOfActivity,
+      {
+        projectId: params.projectId,
+        actorUserId: userId,
+        activity: {
+          action: params.action,
+          details: params.details,
+          userName: userName,
+          createdAt: now,
+        },
+      }
+    );
 
     return activityId;
   } catch (error) {

@@ -1,5 +1,6 @@
 import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
+import { internal } from "./_generated/api";
 import { checkAccess, extractUserId } from "./lib/permissions";
 
 export const getByProject = query({
@@ -134,6 +135,16 @@ export const invite = mutation({
         createdAt: Date.now(),
       });
     }
+
+    // Send invite email via Resend
+    await ctx.scheduler.runAfter(0, internal.emails.sendInviteEmail, {
+      toEmail: args.email,
+      toName: args.name,
+      inviterName,
+      projectName: project.name,
+      role: args.role,
+      inviteToken,
+    });
 
     return { id, inviteToken };
   },
