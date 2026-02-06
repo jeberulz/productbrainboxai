@@ -1,6 +1,6 @@
 import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
-import { checkAccess } from "./lib/permissions";
+import { checkAccess, extractUserId } from "./lib/permissions";
 
 export const getByProject = query({
   args: { projectId: v.id("projects") },
@@ -72,8 +72,9 @@ export const invite = mutation({
     const project = await ctx.db.get(args.projectId);
     if (!project) throw new Error("Project not found");
 
-    // Get inviter's name
+    // Get inviter's name and userId
     const inviterName = identity.name ?? "Someone";
+    const userId = extractUserId(identity.subject);
 
     // Generate a unique invite token
     const inviteToken = crypto.randomUUID();
@@ -83,7 +84,7 @@ export const invite = mutation({
       email: args.email,
       name: args.name,
       role: args.role,
-      invitedBy: identity.subject,
+      invitedBy: userId,
       inviterName,
       inviteToken,
       invitedAt: Date.now(),
@@ -156,8 +157,9 @@ export const acceptInvite = mutation({
     if (!member) throw new Error("Invalid invite token");
     if (member.status !== "pending") throw new Error("Invite already processed");
 
+    const userId = extractUserId(identity.subject);
     await ctx.db.patch(member._id, {
-      userId: identity.subject,
+      userId: userId,
       name: identity.name ?? member.name,
       avatarUrl: identity.pictureUrl ?? undefined,
       status: "accepted",

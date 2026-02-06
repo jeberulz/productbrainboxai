@@ -1,5 +1,6 @@
 import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
+import { extractUserId } from "./lib/permissions";
 
 export const getByUser = query({
   args: {},
@@ -7,9 +8,10 @@ export const getByUser = query({
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Unauthorized");
 
+    const userId = extractUserId(identity.subject);
     return await ctx.db
       .query("notifications")
-      .withIndex("by_userId", (q) => q.eq("userId", identity.subject))
+      .withIndex("by_userId", (q) => q.eq("userId", userId))
       .order("desc")
       .take(50);
   },
@@ -21,10 +23,11 @@ export const getUnreadCount = query({
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Unauthorized");
 
+    const userId = extractUserId(identity.subject);
     const unread = await ctx.db
       .query("notifications")
       .withIndex("by_userId_unread", (q) =>
-        q.eq("userId", identity.subject).eq("isRead", false)
+        q.eq("userId", userId).eq("isRead", false)
       )
       .collect();
     return unread.length;
@@ -37,11 +40,12 @@ export const markAsRead = mutation({
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Unauthorized");
 
+    const userId = extractUserId(identity.subject);
     const existing = await ctx.db.get(args.id);
     if (!existing) throw new Error("Notification not found");
 
     // Users can only mark their own notifications as read
-    if (existing.userId !== identity.subject) {
+    if (existing.userId !== userId) {
       throw new Error("Access denied");
     }
 
@@ -56,10 +60,11 @@ export const markAllAsRead = mutation({
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Unauthorized");
 
+    const userId = extractUserId(identity.subject);
     const unread = await ctx.db
       .query("notifications")
       .withIndex("by_userId_unread", (q) =>
-        q.eq("userId", identity.subject).eq("isRead", false)
+        q.eq("userId", userId).eq("isRead", false)
       )
       .collect();
 

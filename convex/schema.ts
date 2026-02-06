@@ -158,7 +158,7 @@ export default defineSchema({
       v.literal("viewer")
     ),
     invitedBy: v.string(),
-    inviterName: v.string(),
+    inviterName: v.optional(v.string()),
     inviteToken: v.string(),
     invitedAt: v.number(),
     acceptedAt: v.optional(v.number()),

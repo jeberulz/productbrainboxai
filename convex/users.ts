@@ -18,6 +18,24 @@ export const getCurrentUser = query({
   },
 });
 
+// Debug query to see identity subject
+export const debugIdentity = query({
+  args: {},
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) {
+      return { error: "Not authenticated" };
+    }
+
+    return {
+      subject: identity.subject,
+      email: identity.email,
+      name: identity.name,
+      fullIdentity: JSON.stringify(identity),
+    };
+  },
+});
+
 export const getUser = query({
   args: { userId: v.string() },
   handler: async (ctx, args) => {

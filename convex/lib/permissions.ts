@@ -10,6 +10,14 @@ const roleHierarchy: Record<Role, number> = {
 };
 
 /**
+ * Extract the user ID from identity.subject.
+ * Convex Auth stores subject as "userId|sessionId", we need just the userId.
+ */
+export function extractUserId(subject: string): string {
+  return subject.includes("|") ? subject.split("|")[0] : subject;
+}
+
+/**
  * Check if a user has sufficient access to a project.
  *
  * First checks if the user is the project creator (always "owner").
@@ -17,13 +25,18 @@ const roleHierarchy: Record<Role, number> = {
  * Throws if the user has no access or insufficient role.
  *
  * Returns the effective role and (if from projectMembers) the membership ID.
+ * 
+ * @param subjectOrUserId - Can be identity.subject (with session) or plain userId
  */
 export async function checkAccess(
   ctx: QueryCtx | MutationCtx,
   projectId: Id<"projects">,
-  userId: string,
+  subjectOrUserId: string,
   minimumRole: Role
 ): Promise<{ role: Role; memberId?: Id<"projectMembers"> }> {
+  // Extract userId from subject (handles both formats)
+  const userId = extractUserId(subjectOrUserId);
+
   // First check if user is the project owner (creator)
   const project = await ctx.db.get(projectId);
   if (!project) throw new Error("Project not found");

@@ -1,6 +1,6 @@
 import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
-import { checkAccess } from "./lib/permissions";
+import { checkAccess, extractUserId } from "./lib/permissions";
 
 export const getAll = query({
   args: {},
@@ -8,7 +8,7 @@ export const getAll = query({
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Unauthorized");
 
-    const userId = identity.subject;
+    const userId = extractUserId(identity.subject);
 
     // Get projects the user owns
     const ownedProjects = await ctx.db
@@ -89,10 +89,11 @@ export const create = mutation({
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Unauthorized");
 
+    const userId = extractUserId(identity.subject);
     const now = Date.now();
     const id = await ctx.db.insert("projects", {
       ...args,
-      userId: identity.subject,
+      userId: userId,
       createdAt: now,
       updatedAt: now,
     });

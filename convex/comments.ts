@@ -1,6 +1,6 @@
 import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
-import { checkAccess } from "./lib/permissions";
+import { checkAccess, extractUserId } from "./lib/permissions";
 
 export const getByParent = query({
   args: { parentId: v.string(), projectId: v.id("projects") },
@@ -34,11 +34,12 @@ export const create = mutation({
     // Viewers cannot comment; collaborators and owners can
     await checkAccess(ctx, args.projectId, identity.subject, "collaborator");
 
+    const userId = extractUserId(identity.subject);
     const now = Date.now();
     const id = await ctx.db.insert("comments", {
       ...args,
       // Enforce that the authorId is the authenticated user
-      authorId: identity.subject,
+      authorId: userId,
       isEdited: false,
       createdAt: now,
       updatedAt: now,
@@ -47,7 +48,7 @@ export const create = mutation({
     // Create notification for each mentioned user
     for (const mentionedUserId of args.mentions) {
       // Don't notify the author about their own mention
-      if (mentionedUserId === identity.subject) continue;
+      if (mentionedUserId === userId) continue;
 
       await ctx.db.insert("notifications", {
         userId: mentionedUserId,
@@ -76,6 +77,7 @@ export const update = mutation({
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Unauthorized");
 
+    const userId = extractUserId(identity.subject);
     const existing = await ctx.db.get(args.id);
     if (!existing) throw new Error("Comment not found");
 
@@ -83,7 +85,7 @@ export const update = mutation({
     const { role } = await checkAccess(ctx, existing.projectId, identity.subject, "collaborator");
 
     // Only the comment author or a project owner can edit
-    if (existing.authorId !== identity.subject && role !== "owner") {
+    if (existing.authorId !== userId && role !== "owner") {
       throw new Error("Only the comment author or project owner can edit this comment");
     }
 
@@ -104,6 +106,7 @@ export const remove = mutation({
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Unauthorized");
 
+    const userId = extractUserId(identity.subject);
     const existing = await ctx.db.get(args.id);
     if (!existing) throw new Error("Comment not found");
 
@@ -111,7 +114,7 @@ export const remove = mutation({
     const { role } = await checkAccess(ctx, existing.projectId, identity.subject, "collaborator");
 
     // Only the comment author or a project owner can delete
-    if (existing.authorId !== identity.subject && role !== "owner") {
+    if (existing.authorId !== userId && role !== "owner") {
       throw new Error("Only the comment author or project owner can delete this comment");
     }
 

@@ -1,6 +1,6 @@
 import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
-import { checkAccess } from "./lib/permissions";
+import { checkAccess, extractUserId } from "./lib/permissions";
 
 export const getByProject = query({
   args: { projectId: v.id("projects") },
@@ -51,10 +51,11 @@ export const create = mutation({
     // Any project member can create activity entries (collaborator minimum)
     await checkAccess(ctx, args.projectId, identity.subject, "collaborator");
 
+    const userId = extractUserId(identity.subject);
     const id = await ctx.db.insert("activity", {
       ...args,
       // Enforce the userId is the authenticated user
-      userId: identity.subject,
+      userId: userId,
       createdAt: Date.now(),
     });
     return id;
