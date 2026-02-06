@@ -1,6 +1,7 @@
 import { query } from "./_generated/server";
 import { v } from "convex/values";
 import { extractUserId } from "./lib/permissions";
+import type { Id } from "./_generated/dataModel";
 
 export const getCurrentUser = query({
   args: {},
@@ -11,11 +12,19 @@ export const getCurrentUser = query({
     }
 
     const userId = extractUserId(identity.subject);
+
+    // Look up actual user record from database
+    const user = await ctx.db.get(userId as Id<"users">);
+
+    // Fallback to identity if user record not found
+    // Use email prefix as last resort for display name
+    const emailPrefix = identity.email?.split("@")[0];
+
     return {
       id: userId,
-      name: identity.name ?? undefined,
-      email: identity.email ?? undefined,
-      pictureUrl: identity.pictureUrl ?? undefined,
+      name: user?.name ?? identity.name ?? emailPrefix ?? undefined,
+      email: user?.email ?? identity.email ?? undefined,
+      pictureUrl: user?.pictureUrl ?? identity.pictureUrl ?? undefined,
     };
   },
 });

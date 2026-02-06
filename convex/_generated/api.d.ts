@@ -15,6 +15,7 @@ import type * as comments from "../comments.js";
 import type * as dailySchedule from "../dailySchedule.js";
 import type * as deliverables from "../deliverables.js";
 import type * as http from "../http.js";
+import type * as lib_activity_helpers from "../lib/activity_helpers.js";
 import type * as lib_permissions from "../lib/permissions.js";
 import type * as notifications from "../notifications.js";
 import type * as phases from "../phases.js";
@@ -39,6 +40,7 @@ declare const fullApi: ApiFromModules<{
   dailySchedule: typeof dailySchedule;
   deliverables: typeof deliverables;
   http: typeof http;
+  "lib/activity_helpers": typeof lib_activity_helpers;
   "lib/permissions": typeof lib_permissions;
   notifications: typeof notifications;
   phases: typeof phases;

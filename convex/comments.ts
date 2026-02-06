@@ -1,7 +1,7 @@
 import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
 import { checkAccess, extractUserId } from "./lib/permissions";
-import { createActivity } from "./lib/activity-helpers";
+import { createActivity } from "./lib/activity_helpers";
 import type { Id } from "./_generated/dataModel";
 
 export const getByParent = query({

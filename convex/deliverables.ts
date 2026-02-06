@@ -1,7 +1,7 @@
 import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
 import { checkAccess } from "./lib/permissions";
-import { createActivity } from "./lib/activity-helpers";
+import { createActivity } from "./lib/activity_helpers";
 
 export const getByProject = query({
   args: { projectId: v.id("projects") },
