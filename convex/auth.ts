@@ -93,8 +93,6 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
               inviteToken: `auto-link-${Date.now()}`,
               invitedAt: Date.now(),
               status: "accepted",
-              createdAt: Date.now(),
-              updatedAt: Date.now(),
             });
           }
         }
