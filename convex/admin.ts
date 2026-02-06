@@ -3,6 +3,47 @@
 // Or: npx convex run admin:linkUserToSeededProject
 
 import { internalMutation } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
+
+/**
+ * Fix the super admin user's name in the database.
+ * Run with: npx convex run admin:fixUserName
+ */
+export const fixUserName = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const email = "iseghohi.john@gmail.com";
+    const name = "John Iseghohi";
+
+    // Find user by email
+    const user = await (ctx.db as any)
+      .query("users")
+      .withIndex("by_email", (q: any) => q.eq("email", email))
+      .first();
+
+    if (!user) {
+      return { status: "error", message: `User with email ${email} not found.` };
+    }
+
+    // Update the user's name
+    await ctx.db.patch(user._id as Id<"users">, { name });
+
+    // Also update projectMembers if exists
+    const member = await ctx.db
+      .query("projectMembers")
+      .withIndex("by_email", (q) => q.eq("email", email))
+      .first();
+
+    if (member) {
+      await ctx.db.patch(member._id, { name });
+    }
+
+    return {
+      status: "success",
+      message: `Updated user name to "${name}" for ${email}`,
+    };
+  },
+});
 
 export const createSuperAdmin = internalMutation({
   args: {},

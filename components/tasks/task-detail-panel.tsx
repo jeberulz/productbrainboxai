@@ -13,6 +13,7 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { TaskDetailHeader } from "@/components/tasks/task-detail-header";
 import { TaskDetailFields } from "@/components/tasks/task-detail-fields";
+import { TaskDetailNotes } from "@/components/tasks/task-detail-notes";
 import { TaskDetailDescription } from "@/components/tasks/task-detail-description";
 import { TaskDetailActivity } from "@/components/tasks/task-detail-activity";
 import { CommentList } from "@/components/comments/comment-list";
@@ -77,6 +78,18 @@ export function TaskDetailPanel({
     [task, updateTask]
   );
 
+  const handleNotesSave = useCallback(
+    async (notes: string) => {
+      if (!task) return;
+      try {
+        await updateTask({ id: task._id, notes });
+      } catch {
+        toast.error("Failed to update notes");
+      }
+    },
+    [task, updateTask]
+  );
+
   if (!task) return null;
 
   return (
@@ -102,6 +115,13 @@ export function TaskDetailPanel({
               phases={phases}
               canEdit={canEdit}
               onUpdate={handleFieldUpdate}
+            />
+
+            {/* Notes */}
+            <TaskDetailNotes
+              notes={task.notes}
+              canEdit={canEdit}
+              onSave={handleNotesSave}
             />
 
             {/* Description */}
