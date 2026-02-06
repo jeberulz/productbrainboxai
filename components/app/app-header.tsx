@@ -15,6 +15,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { ViewSwitcher } from "@/components/app/view-switcher";
+import { ProjectActions } from "@/components/app/project-actions";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 
 interface ConvexProject {
@@ -99,6 +100,9 @@ export function AppHeader() {
 
       <div className="flex items-center gap-2">
         {showViewSwitcher && <ViewSwitcher />}
+
+        {/* Project Actions: avatars + share button */}
+        {projectSlug && <ProjectActions projectSlug={projectSlug} />}
 
         <NotificationBell />
       </div>

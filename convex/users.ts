@@ -1,5 +1,6 @@
 import { query } from "./_generated/server";
 import { v } from "convex/values";
+import { extractUserId } from "./lib/permissions";
 
 export const getCurrentUser = query({
   args: {},
@@ -9,8 +10,9 @@ export const getCurrentUser = query({
       return null;
     }
 
+    const userId = extractUserId(identity.subject);
     return {
-      id: identity.subject,
+      id: userId,
       name: identity.name ?? undefined,
       email: identity.email ?? undefined,
       pictureUrl: identity.pictureUrl ?? undefined,

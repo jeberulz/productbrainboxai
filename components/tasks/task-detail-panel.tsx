@@ -15,6 +15,7 @@ import { TaskDetailHeader } from "@/components/tasks/task-detail-header";
 import { TaskDetailFields } from "@/components/tasks/task-detail-fields";
 import { TaskDetailDescription } from "@/components/tasks/task-detail-description";
 import { TaskDetailActivity } from "@/components/tasks/task-detail-activity";
+import { CommentList } from "@/components/comments/comment-list";
 import type { Task, Phase } from "@/lib/types";
 
 interface TaskDetailPanelProps {
@@ -112,6 +113,23 @@ export function TaskDetailPanel({
 
             {/* Activity feed */}
             <TaskDetailActivity taskId={task._id} />
+
+            {/* Comments section */}
+            <div className="border-t border-border">
+              <div className="px-4 py-2">
+                <span className="text-xs font-medium text-muted-foreground">
+                  Comments
+                </span>
+              </div>
+              <div className="h-[300px]">
+                <CommentList
+                  projectId={task.projectId}
+                  parentId={task._id}
+                  parentType="task"
+                  canComment={canEdit}
+                />
+              </div>
+            </div>
           </div>
         </ScrollArea>
       </SheetContent>

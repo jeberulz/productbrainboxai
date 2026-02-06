@@ -1,6 +1,7 @@
 import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
 import { checkAccess } from "./lib/permissions";
+import { createActivity } from "./lib/activity-helpers";
 
 export const getByProject = query({
   args: { projectId: v.id("projects") },
@@ -138,6 +139,20 @@ export const updateStatus = mutation({
     await checkAccess(ctx, existing.projectId, identity.subject, "collaborator");
 
     await ctx.db.patch(args.id, { status: args.status });
+
+    // Track activity for deliverable status change
+    if (args.status !== existing.status) {
+      const actionText = args.status === "complete"
+        ? "completed deliverable"
+        : `updated deliverable status to ${args.status.replace(/_/g, " ")}`;
+
+      await createActivity(ctx, {
+        projectId: existing.projectId,
+        action: actionText,
+        details: existing.name,
+      });
+    }
+
     return args.id;
   },
 });

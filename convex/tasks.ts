@@ -1,6 +1,7 @@
 import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
 import { checkAccess } from "./lib/permissions";
+import { createActivity } from "./lib/activity-helpers";
 
 export const getByProject = query({
   args: { projectId: v.id("projects") },
@@ -115,6 +116,15 @@ export const create = mutation({
       createdAt: now,
       updatedAt: now,
     });
+
+    // Track activity
+    await createActivity(ctx, {
+      projectId: args.projectId,
+      taskId: id,
+      action: "created task",
+      details: args.title,
+    });
+
     return id;
   },
 });
@@ -180,6 +190,32 @@ export const update = mutation({
     }
 
     await ctx.db.patch(id, updates);
+
+    // Track significant changes in activity feed
+    if (fields.status && fields.status !== existing.status) {
+      await createActivity(ctx, {
+        projectId: existing.projectId,
+        taskId: id,
+        action: `changed status to ${fields.status.replace(/_/g, " ")}`,
+        details: existing.title,
+      });
+    } else if (fields.priority && fields.priority !== existing.priority) {
+      await createActivity(ctx, {
+        projectId: existing.projectId,
+        taskId: id,
+        action: `changed priority to ${fields.priority}`,
+        details: existing.title,
+      });
+    } else if (fields.phaseId && fields.phaseId !== existing.phaseId) {
+      const newPhase = await ctx.db.get(fields.phaseId);
+      await createActivity(ctx, {
+        projectId: existing.projectId,
+        taskId: id,
+        action: `moved to phase`,
+        details: `${existing.title} → ${newPhase?.name || "Unknown Phase"}`,
+      });
+    }
+
     return id;
   },
 });
@@ -219,6 +255,21 @@ export const updateStatus = mutation({
     }
 
     await ctx.db.patch(args.id, updates);
+
+    // Track activity for status change
+    if (args.status !== existing.status) {
+      const actionText = args.status === "done"
+        ? "completed task"
+        : `changed status to ${args.status.replace(/_/g, " ")}`;
+
+      await createActivity(ctx, {
+        projectId: existing.projectId,
+        taskId: args.id,
+        action: actionText,
+        details: existing.title,
+      });
+    }
+
     return args.id;
   },
 });
@@ -246,6 +297,17 @@ export const updatePriority = mutation({
       priority: args.priority,
       updatedAt: Date.now(),
     });
+
+    // Track activity for priority change
+    if (args.priority !== existing.priority) {
+      await createActivity(ctx, {
+        projectId: existing.projectId,
+        taskId: args.id,
+        action: `changed priority to ${args.priority}`,
+        details: existing.title,
+      });
+    }
+
     return args.id;
   },
 });

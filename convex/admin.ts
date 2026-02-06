@@ -189,9 +189,206 @@ export const resetProjectToInitialState = internalMutation({
       deliverablesReset++;
     }
 
+    // Clear all orphaned activity entries
+    const activities = await ctx.db
+      .query("activity")
+      .withIndex("by_projectId", (q) => q.eq("projectId", project._id))
+      .collect();
+
+    let activitiesDeleted = 0;
+    for (const activity of activities) {
+      await ctx.db.delete(activity._id);
+      activitiesDeleted++;
+    }
+
     return {
       status: "success",
-      message: `Reset ${tasksReset} tasks to "backlog" and ${deliverablesReset} deliverables to "not_started". Project is ready for fresh design work!`,
+      message: `Reset ${tasksReset} tasks to "backlog", ${deliverablesReset} deliverables to "not_started", and cleared ${activitiesDeleted} activity entries. Project is ready for fresh design work!`,
+    };
+  },
+});
+
+/**
+ * Completely delete the AutoCrew project and all related data.
+ * This allows a complete fresh re-seed with all updated data.
+ *
+ * Run with: npx convex run admin:deleteAutoCrewProject
+ */
+export const deleteAutoCrewProject = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const project = await ctx.db
+      .query("projects")
+      .withIndex("by_slug", (q) => q.eq("slug", "autocrew"))
+      .first();
+
+    if (!project) {
+      return {
+        status: "error",
+        message: "Project 'autocrew' not found.",
+      };
+    }
+
+    let deletedCounts = {
+      tasks: 0,
+      deliverables: 0,
+      phases: 0,
+      dailySchedule: 0,
+      research: 0,
+      activity: 0,
+      comments: 0,
+      notifications: 0,
+      projectMembers: 0,
+    };
+
+    // Delete all tasks
+    const tasks = await ctx.db
+      .query("tasks")
+      .withIndex("by_projectId", (q) => q.eq("projectId", project._id))
+      .collect();
+    for (const task of tasks) {
+      await ctx.db.delete(task._id);
+      deletedCounts.tasks++;
+    }
+
+    // Delete all deliverables
+    const deliverables = await ctx.db
+      .query("deliverables")
+      .withIndex("by_projectId", (q) => q.eq("projectId", project._id))
+      .collect();
+    for (const d of deliverables) {
+      await ctx.db.delete(d._id);
+      deletedCounts.deliverables++;
+    }
+
+    // Delete all phases
+    const phases = await ctx.db
+      .query("phases")
+      .withIndex("by_projectId", (q) => q.eq("projectId", project._id))
+      .collect();
+    for (const phase of phases) {
+      await ctx.db.delete(phase._id);
+      deletedCounts.phases++;
+    }
+
+    // Delete all daily schedule entries
+    const schedules = await ctx.db
+      .query("dailySchedule")
+      .withIndex("by_projectId", (q) => q.eq("projectId", project._id))
+      .collect();
+    for (const schedule of schedules) {
+      await ctx.db.delete(schedule._id);
+      deletedCounts.dailySchedule++;
+    }
+
+    // Delete all research entries
+    const research = await ctx.db
+      .query("research")
+      .withIndex("by_projectId", (q) => q.eq("projectId", project._id))
+      .collect();
+    for (const entry of research) {
+      await ctx.db.delete(entry._id);
+      deletedCounts.research++;
+    }
+
+    // Delete all activity
+    const activities = await ctx.db
+      .query("activity")
+      .withIndex("by_projectId", (q) => q.eq("projectId", project._id))
+      .collect();
+    for (const activity of activities) {
+      await ctx.db.delete(activity._id);
+      deletedCounts.activity++;
+    }
+
+    // Delete all comments (if any)
+    const comments = await ctx.db
+      .query("comments")
+      .withIndex("by_projectId", (q) => q.eq("projectId", project._id))
+      .collect();
+    for (const comment of comments) {
+      await ctx.db.delete(comment._id);
+      deletedCounts.comments++;
+    }
+
+    // Delete all notifications (if any)
+    const notifications = await ctx.db
+      .query("notifications")
+      .filter((q) => q.eq(q.field("projectId"), project._id))
+      .collect();
+    for (const notification of notifications) {
+      await ctx.db.delete(notification._id);
+      deletedCounts.notifications++;
+    }
+
+    // Delete all project members
+    const members = await ctx.db
+      .query("projectMembers")
+      .withIndex("by_projectId", (q) => q.eq("projectId", project._id))
+      .collect();
+    for (const member of members) {
+      await ctx.db.delete(member._id);
+      deletedCounts.projectMembers++;
+    }
+
+    // Finally, delete the project itself
+    await ctx.db.delete(project._id);
+
+    return {
+      status: "success",
+      message: `Completely deleted AutoCrew project and all related data:
+      - Tasks: ${deletedCounts.tasks}
+      - Deliverables: ${deletedCounts.deliverables}
+      - Phases: ${deletedCounts.phases}
+      - Daily Schedule: ${deletedCounts.dailySchedule}
+      - Research: ${deletedCounts.research}
+      - Activity: ${deletedCounts.activity}
+      - Comments: ${deletedCounts.comments}
+      - Notifications: ${deletedCounts.notifications}
+      - Project Members: ${deletedCounts.projectMembers}
+
+Now run 'npx convex run seed:seedDatabase' to re-seed with updated data.`,
+    };
+  },
+});
+
+/**
+ * Delete all research entries for the AutoCrew project.
+ * This allows you to re-seed research data with updated scores and ordering.
+ *
+ * Run with: npx convex run admin:deleteResearchEntries
+ */
+export const deleteResearchEntries = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    // Find the AutoCrew project
+    const project = await ctx.db
+      .query("projects")
+      .withIndex("by_slug", (q) => q.eq("slug", "autocrew"))
+      .first();
+
+    if (!project) {
+      return {
+        status: "error",
+        message: "Project 'autocrew' not found.",
+      };
+    }
+
+    // Delete all research entries
+    const research = await ctx.db
+      .query("research")
+      .withIndex("by_projectId", (q) => q.eq("projectId", project._id))
+      .collect();
+
+    let deletedCount = 0;
+    for (const entry of research) {
+      await ctx.db.delete(entry._id);
+      deletedCount++;
+    }
+
+    return {
+      status: "success",
+      message: `Deleted ${deletedCount} research entries. Now run 'npx convex run seed:seedDatabase' to re-seed with updated data.`,
     };
   },
 });

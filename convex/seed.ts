@@ -152,6 +152,91 @@ interface DeliverableSeed {
   phaseIndex: number;
 }
 
+// Map task indices to deliverable indices
+// Each entry: [taskIndex, deliverableIndex]
+// Some tasks produce multiple deliverables, some deliverables are produced by multiple tasks
+const TASK_DELIVERABLE_MAP: [number, number][] = [
+  // Day 1 - Research & Audit
+  [0, 0],   // AC-001: Competitor Analysis → Competitor Analysis (6 products)
+  [1, 1],   // AC-002: Heuristic Audit → Heuristic Audit Report
+  [2, 2],   // AC-003: Persona Cards → User Personas (3)
+  [3, 3],   // AC-004: User Journey Map → User Journey Map
+
+  // Day 2 - Brand Foundation
+  [4, 4],   // AC-005: Brand Strategy → Brand Strategy 1-Pager
+  [5, 5],   // AC-006: Tone of Voice → Tone of Voice Guidelines
+  [6, 6],   // AC-007: Messaging Framework → Messaging Framework / Matrix
+  [7, 7],   // AC-008: Product Taxonomy → Product Taxonomy / Naming
+
+  // Day 3 - Visual Identity
+  [8, 8],   // AC-009: Logo System → Logo System (all variations)
+  [9, 9],   // AC-010: Color System → Color Palette (with contrast ratios)
+  [10, 10], // AC-011: Typography Scale → Typography Scale
+  [11, 11], // AC-012: Iconography → Iconography Set (20 icons)
+  [12, 12], // AC-013: Visual Direction → Visual Direction Moodboard
+
+  // Day 4 - Design System
+  [13, 13], // AC-014: Figma Architecture → Figma File Architecture
+  [14, 14], // AC-015: Core Components → Core Component Library
+  [15, 15], // AC-016: Layout Components → Layout Components
+  [16, 16], // AC-017: Spacing & Grid → Spacing & Grid System
+
+  // Day 5 - Website Polish
+  [17, 17], // AC-018: Homepage → Homepage Hi-Fi (Desktop + Mobile)
+  [18, 18], // AC-019: Pricing Page → Pricing Page
+  [19, 19], // AC-020: Docs Pages → Docs Page Template
+
+  // Day 6 - Onboarding Flow
+  [20, 21], // AC-021: Onboarding Flow → Onboarding Flow Diagram
+  [21, 22], // AC-022: Auth Screens → Auth Screens (4-6)
+  [22, 23], // AC-023: Setup Wizard → Setup Wizard (4-5 steps)
+  [23, 24], // AC-024: Embed/Install → Embed/Install Guide
+
+  // Day 7 - Dashboard
+  [24, 25], // AC-025: Main Dashboard → Dashboard Home
+  [25, 26], // AC-026: Sidebar Navigation → Navigation System
+  [26, 27], // AC-027: Empty States → Empty States (6-8)
+
+  // Day 8 - Crew Management
+  [27, 28], // AC-028: Crew List → Crew List Page
+  [28, 29], // AC-029: Crew Detail → Crew Detail Page (6 tabs)
+  [29, 30], // AC-030: Knowledge Base → Knowledge Base UI
+
+  // Day 9 - Analytics & Conversations
+  [30, 31], // AC-031: Analytics Dashboard → Analytics Dashboard
+  [31, 32], // AC-032: Conversation UI → Conversation List + Detail
+  [32, 33], // AC-033: Contacts/Leads → Contacts/Leads Page
+
+  // Day 10 - Settings & Polish
+  [33, 34], // AC-034: Settings Pages → Settings Pages (6 screens)
+  [34, 35], // AC-035: Billing Flow → Billing/Upgrade Flow
+  [35, 36], // AC-036: System States → System State Library
+  [36, 37], // AC-037: Email Templates → Email Templates (5)
+
+  // Day 11 - Prototype
+  [37, 38], // AC-038: Onboarding Prototype → Interactive Prototype - Onboarding
+  [38, 39], // AC-039: Dashboard Prototype → Interactive Prototype - Dashboard
+  [39, 40], // AC-040: Loom Walkthroughs → Loom Walkthroughs (2)
+
+  // Day 12 - Handoff
+  [40, 41], // AC-041: Design Specs → Dev Handoff Specs (annotated)
+  [41, 42], // AC-042: Handoff Documentation → Design Handoff Doc
+  [42, 43], // AC-043: Asset Exports → Asset Export Package
+  [43, 44], // AC-044: Component Naming → Component Naming Map
+
+  // Day 13 - Comms Strategy
+  [44, 20], // AC-045: Website Copy → Website Copy (all pages)
+  [45, 45], // AC-046: In-App Microcopy → In-App Microcopy Library
+  [46, 46], // AC-047: Content Calendar → Content Calendar (2 weeks)
+  [47, 47], // AC-048: Email Sequences → Email Sequences (8 emails)
+
+  // Day 14 - Final Delivery
+  [48, 48], // AC-049: Design QA → Design QA Checklist
+  [49, 49], // AC-050: Accessibility Audit → Accessibility Audit Report
+  [50, 50], // AC-051: Case Study → Case Study Presentation (15-20 slides)
+  [51, 51], // AC-052: Figma Cleanup → Final Figma File (cleaned + organized)
+];
+
 const DELIVERABLES: DeliverableSeed[] = [
   // Research
   { name: "Competitor Analysis (6 products)", category: "Research", format: "FigJam / Figma", dayDue: 1, phaseIndex: 0 },
@@ -256,25 +341,25 @@ const DAILY_SCHEDULE = [
 // RESEARCH DATA
 // ============================================================
 const COMPETITORS = [
-  { title: "Intercom", content: "Analyze: onboarding, dashboard, pricing, chat widget, AI features. Key questions: How do they handle first-time setup? What does their analytics look like?", tags: ["chat", "support", "AI"] },
-  { title: "Drift", content: "Analyze: lead gen flows, chatbot builder, integrations page. Key questions: How do they pitch AI vs human agents? What's their onboarding friction?", tags: ["leadgen", "chat", "sales"] },
-  { title: "Tidio", content: "Analyze: free tier experience, widget customization, knowledge base. Key questions: What makes their self-serve onboarding work? How simple is crew setup?", tags: ["chat", "freemium", "SMB"] },
-  { title: "Crisp", content: "Analyze: dashboard layout, conversation management, pricing model. Key questions: How do they organize conversations? What's their empty state?", tags: ["chat", "support", "dashboard"] },
-  { title: "Botpress", content: "Analyze: bot builder UX, flow editor, deployment, developer docs. Key questions: How technical is the setup? What's the learning curve?", tags: ["builder", "developer", "flows"] },
-  { title: "Voiceflow", content: "Analyze: conversational design tool, collaboration, templates. Key questions: How do they handle knowledge base training? What's the AI config UX?", tags: ["builder", "design", "collaboration"] },
+  { title: "Intercom", content: "Analyze: onboarding, dashboard, pricing, chat widget, AI features. Key questions: How do they handle first-time setup? What does their analytics look like?", tags: ["chat", "support", "AI"], score: 9 },
+  { title: "Drift", content: "Analyze: lead gen flows, chatbot builder, integrations page. Key questions: How do they pitch AI vs human agents? What's their onboarding friction?", tags: ["leadgen", "chat", "sales"], score: 8 },
+  { title: "Tidio", content: "Analyze: free tier experience, widget customization, knowledge base. Key questions: What makes their self-serve onboarding work? How simple is crew setup?", tags: ["chat", "freemium", "SMB"], score: 7 },
+  { title: "Crisp", content: "Analyze: dashboard layout, conversation management, pricing model. Key questions: How do they organize conversations? What's their empty state?", tags: ["chat", "support", "dashboard"], score: 7 },
+  { title: "Botpress", content: "Analyze: bot builder UX, flow editor, deployment, developer docs. Key questions: How technical is the setup? What's the learning curve?", tags: ["builder", "developer", "flows"], score: 8 },
+  { title: "Voiceflow", content: "Analyze: conversational design tool, collaboration, templates. Key questions: How do they handle knowledge base training? What's the AI config UX?", tags: ["builder", "design", "collaboration"], score: 8 },
 ];
 
 const HEURISTICS = [
-  { title: "Visibility of system status", content: "Check: loading states, progress indicators, feedback on actions", score: undefined },
-  { title: "Match between system and real world", content: "Check: language clarity, jargon-free copy, familiar patterns", score: undefined },
-  { title: "User control and freedom", content: "Check: undo, back navigation, cancel flows, exit points", score: undefined },
-  { title: "Consistency and standards", content: "Check: component reuse, naming, interaction patterns", score: undefined },
-  { title: "Error prevention", content: "Check: form validation, confirmation dialogs, safe defaults", score: undefined },
-  { title: "Recognition over recall", content: "Check: labels, tooltips, contextual help, breadcrumbs", score: undefined },
-  { title: "Flexibility and efficiency", content: "Check: shortcuts, power user features, customization", score: undefined },
-  { title: "Aesthetic and minimalist design", content: "Check: visual noise, information hierarchy, whitespace", score: undefined },
-  { title: "Help users recover from errors", content: "Check: error messages, recovery paths, support access", score: undefined },
-  { title: "Help and documentation", content: "Check: onboarding, docs, tooltips, knowledge base", score: undefined },
+  { title: "Visibility of system status", content: "Check: loading states, progress indicators, feedback on actions", score: 6 },
+  { title: "Match between system and real world", content: "Check: language clarity, jargon-free copy, familiar patterns", score: 7 },
+  { title: "User control and freedom", content: "Check: undo, back navigation, cancel flows, exit points", score: 5 },
+  { title: "Consistency and standards", content: "Check: component reuse, naming, interaction patterns", score: 4 },
+  { title: "Error prevention", content: "Check: form validation, confirmation dialogs, safe defaults", score: 5 },
+  { title: "Recognition over recall", content: "Check: labels, tooltips, contextual help, breadcrumbs", score: 7 },
+  { title: "Flexibility and efficiency", content: "Check: shortcuts, power user features, customization", score: 3 },
+  { title: "Aesthetic and minimalist design", content: "Check: visual noise, information hierarchy, whitespace", score: 8 },
+  { title: "Help users recover from errors", content: "Check: error messages, recovery paths, support access", score: 6 },
+  { title: "Help and documentation", content: "Check: onboarding, docs, tooltips, knowledge base", score: 5 },
 ];
 
 const PERSONAS = [
@@ -346,10 +431,24 @@ export const seedDatabase = internalMutation({
       phaseIds.push(phaseId);
     }
 
-    // 3. Create tasks
+    // 3. Create tasks (store IDs for linking to deliverables)
+    const taskIds: Id<"tasks">[] = [];
     for (let i = 0; i < TASKS.length; i++) {
       const task = TASKS[i];
-      await ctx.db.insert("tasks", {
+
+      // Set status based on day (demo progress)
+      let status = task.status;
+      let completedAt = undefined;
+      if (task.day <= 2) {
+        // Days 1-2: completed tasks
+        status = "done";
+        completedAt = now - (14 - task.day) * 24 * 60 * 60 * 1000; // Completed in the past
+      } else if (task.day === 3) {
+        // Day 3: in progress
+        status = "in_progress";
+      }
+
+      const taskId = await ctx.db.insert("tasks", {
         projectId,
         phaseId: phaseIds[task.phaseIndex],
         identifier: task.identifier,
@@ -357,26 +456,47 @@ export const seedDatabase = internalMutation({
         description: "",
         deliverable: task.deliverable,
         priority: task.priority,
-        status: task.status,
+        status,
         day: task.day,
         estimatedHours: task.estimatedHours,
         tools: task.tools,
         notes: task.notes,
         order: i,
+        completedAt,
         createdAt: now,
         updatedAt: now,
       });
+      taskIds.push(taskId);
     }
 
-    // 4. Create deliverables
+    // 4. Create deliverables (with task linkage and realistic status)
+    // Build a map of deliverable index to task ID
+    const deliverableToTaskMap = new Map<number, Id<"tasks">>();
+    for (const [taskIdx, deliverableIdx] of TASK_DELIVERABLE_MAP) {
+      deliverableToTaskMap.set(deliverableIdx, taskIds[taskIdx]);
+    }
+
     for (let i = 0; i < DELIVERABLES.length; i++) {
       const d = DELIVERABLES[i];
+      const linkedTaskId = deliverableToTaskMap.get(i);
+
+      // Set status based on day due (demo progress)
+      let status: "not_started" | "in_progress" | "in_review" | "complete" = "not_started";
+      if (d.dayDue <= 2) {
+        // Days 1-2: completed deliverables
+        status = "complete";
+      } else if (d.dayDue === 3) {
+        // Day 3: in progress
+        status = "in_progress";
+      }
+
       await ctx.db.insert("deliverables", {
         projectId,
+        taskId: linkedTaskId,
         phaseId: phaseIds[d.phaseIndex],
         name: d.name,
         format: d.format,
-        status: "not_started",
+        status,
         dayDue: d.dayDue,
         order: i,
       });
@@ -391,14 +511,15 @@ export const seedDatabase = internalMutation({
     }
 
     // 6. Create research entries
-    for (const comp of COMPETITORS) {
+    for (let i = 0; i < COMPETITORS.length; i++) {
       await ctx.db.insert("research", {
         projectId,
         category: "competitor",
-        title: comp.title,
-        content: comp.content,
-        tags: comp.tags,
-        order: 0,
+        title: COMPETITORS[i].title,
+        content: COMPETITORS[i].content,
+        score: COMPETITORS[i].score,
+        tags: COMPETITORS[i].tags,
+        order: i,
       });
     }
 
@@ -408,19 +529,20 @@ export const seedDatabase = internalMutation({
         category: "heuristic",
         title: HEURISTICS[i].title,
         content: HEURISTICS[i].content,
+        score: HEURISTICS[i].score,
         tags: [],
         order: i,
       });
     }
 
-    for (const persona of PERSONAS) {
+    for (let i = 0; i < PERSONAS.length; i++) {
       await ctx.db.insert("research", {
         projectId,
         category: "persona",
-        title: persona.title,
-        content: persona.content,
-        tags: persona.tags,
-        order: 0,
+        title: PERSONAS[i].title,
+        content: PERSONAS[i].content,
+        tags: PERSONAS[i].tags,
+        order: i,
       });
     }
 

@@ -1,6 +1,8 @@
 import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
 import { checkAccess, extractUserId } from "./lib/permissions";
+import { createActivity } from "./lib/activity-helpers";
+import type { Id } from "./_generated/dataModel";
 
 export const getByParent = query({
   args: { parentId: v.string(), projectId: v.id("projects") },
@@ -62,6 +64,25 @@ export const create = mutation({
         createdAt: now,
       });
     }
+
+    // Track activity for comment creation
+    let activityDetails = "a task";
+    let taskId: Id<"tasks"> | undefined;
+
+    if (args.parentType === "task") {
+      const task = await ctx.db.get(args.parentId as Id<"tasks">);
+      if (task) {
+        activityDetails = task.title;
+        taskId = task._id;
+      }
+    }
+
+    await createActivity(ctx, {
+      projectId: args.projectId,
+      taskId: taskId,
+      action: "commented on",
+      details: activityDetails,
+    });
 
     return id;
   },
