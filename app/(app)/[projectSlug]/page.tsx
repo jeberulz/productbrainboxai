@@ -178,7 +178,7 @@ export default function DashboardPage() {
           projectId={project._id}
           generationStatus={generationStatus}
           generationPhases={generationPhases}
-          generationError={generationError}
+          generationError={generationError ?? undefined}
           taskWaveProgress={taskWaveProgress}
         />
       )}
