@@ -190,6 +190,16 @@ export default defineSchema({
     .index("by_parentId", ["parentId"])
     .index("by_projectId", ["projectId"]),
 
+  emailPreferences: defineTable({
+    userId: v.string(),
+    projectId: v.optional(v.id("projects")),
+    // Global preferences (when projectId is undefined)
+    inviteEmails: v.boolean(),
+    activityEmails: v.boolean(),
+  })
+    .index("by_userId", ["userId"])
+    .index("by_userId_projectId", ["userId", "projectId"]),
+
   notifications: defineTable({
     userId: v.string(),
     projectId: v.id("projects"),

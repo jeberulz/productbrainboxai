@@ -2,7 +2,7 @@
 
 import { useState, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { useMutation } from "convex/react";
+import { useQuery, useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { toast } from "sonner";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -11,6 +11,7 @@ import {
   UserGroupIcon,
   Delete01Icon,
   Alert02Icon,
+  Mail01Icon,
 } from "@hugeicons/core-free-icons";
 import Link from "next/link";
 import { useProject } from "@/hooks/use-project";
@@ -21,6 +22,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
 import {
   Card,
   CardContent,
@@ -55,6 +57,12 @@ export default function SettingsPage() {
 
   const updateProject = useMutation(api.projects.update);
   const removeProject = useMutation(api.projects.remove);
+  const updateEmailPrefs = useMutation(api.emailPreferences.update);
+
+  const emailPrefs = useQuery(
+    api.emailPreferences.get,
+    project ? { projectId: project._id } : "skip"
+  );
 
   const [projectName, setProjectName] = useState<string | null>(null);
   const [projectDescription, setProjectDescription] = useState<string | null>(
@@ -250,6 +258,75 @@ export default function SettingsPage() {
                 Manage Members
               </Link>
             </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Email Notifications */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-2">
+            <HugeiconsIcon
+              icon={Mail01Icon}
+              strokeWidth={2}
+              className="size-4 text-muted-foreground"
+            />
+            <CardTitle>Email Notifications</CardTitle>
+          </div>
+          <CardDescription>
+            Choose which email notifications you receive for this project.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="space-y-0.5">
+              <p className="text-sm font-medium text-foreground">
+                Invite emails
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Receive emails when you&apos;re invited to new projects.
+              </p>
+            </div>
+            <Switch
+              checked={emailPrefs?.inviteEmails ?? true}
+              onCheckedChange={async (checked) => {
+                if (!project) return;
+                try {
+                  await updateEmailPrefs({
+                    projectId: project._id,
+                    inviteEmails: checked,
+                    activityEmails: emailPrefs?.activityEmails ?? true,
+                  });
+                } catch {
+                  toast.error("Failed to update preference");
+                }
+              }}
+            />
+          </div>
+          <div className="flex items-center justify-between">
+            <div className="space-y-0.5">
+              <p className="text-sm font-medium text-foreground">
+                Activity updates
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Receive email updates when there is new activity in this project.
+              </p>
+            </div>
+            <Switch
+              checked={emailPrefs?.activityEmails ?? true}
+              onCheckedChange={async (checked) => {
+                if (!project) return;
+                try {
+                  await updateEmailPrefs({
+                    projectId: project._id,
+                    inviteEmails: emailPrefs?.inviteEmails ?? true,
+                    activityEmails: checked,
+                  });
+                } catch {
+                  toast.error("Failed to update preference");
+                }
+              }}
+            />
           </div>
         </CardContent>
       </Card>
