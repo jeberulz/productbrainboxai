@@ -84,6 +84,7 @@ export const update = mutation({
     score: v.optional(v.number()),
     tags: v.optional(v.array(v.string())),
     order: v.optional(v.number()),
+    notes: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
@@ -103,6 +104,25 @@ export const update = mutation({
 
     await ctx.db.patch(id, updates);
     return id;
+  },
+});
+
+// Separate mutation for notes — allows collaborators (not just owners) to annotate
+export const updateNotes = mutation({
+  args: {
+    id: v.id("research"),
+    notes: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Unauthorized");
+
+    const existing = await ctx.db.get(args.id);
+    if (!existing) throw new Error("Research entry not found");
+    await checkAccess(ctx, existing.projectId, identity.subject, "collaborator");
+
+    await ctx.db.patch(args.id, { notes: args.notes });
+    return args.id;
   },
 });
 

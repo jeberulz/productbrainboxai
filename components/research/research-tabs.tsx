@@ -20,6 +20,7 @@ interface ResearchTabsProps {
   entries: Research[];
   canEdit: boolean;
   onCreateClick: (category: ResearchCategory) => void;
+  onSelectEntry: (entry: Research) => void;
 }
 
 interface TabConfig {
@@ -80,17 +81,51 @@ function getEntriesByCategory(
     .sort((a, b) => a.order - b.order);
 }
 
-function renderCard(entry: Research, canEdit: boolean) {
+function renderCard(
+  entry: Research,
+  canEdit: boolean,
+  onSelect: (entry: Research) => void
+) {
+  const handleClick = () => onSelect(entry);
+
   switch (entry.category) {
     case "competitor":
-      return <CompetitorCard key={entry._id} entry={entry} canEdit={canEdit} />;
+      return (
+        <CompetitorCard
+          key={entry._id}
+          entry={entry}
+          canEdit={canEdit}
+          onClick={handleClick}
+        />
+      );
     case "heuristic":
-      return <HeuristicCard key={entry._id} entry={entry} canEdit={canEdit} />;
+      return (
+        <HeuristicCard
+          key={entry._id}
+          entry={entry}
+          canEdit={canEdit}
+          onClick={handleClick}
+        />
+      );
     case "persona":
-      return <PersonaCard key={entry._id} entry={entry} canEdit={canEdit} />;
+      return (
+        <PersonaCard
+          key={entry._id}
+          entry={entry}
+          canEdit={canEdit}
+          onClick={handleClick}
+        />
+      );
     case "reference":
     case "note":
-      return <ReferenceCard key={entry._id} entry={entry} canEdit={canEdit} />;
+      return (
+        <ReferenceCard
+          key={entry._id}
+          entry={entry}
+          canEdit={canEdit}
+          onClick={handleClick}
+        />
+      );
     default:
       return null;
   }
@@ -100,6 +135,7 @@ export function ResearchTabs({
   entries,
   canEdit,
   onCreateClick,
+  onSelectEntry,
 }: ResearchTabsProps) {
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -151,7 +187,9 @@ export function ResearchTabs({
             ) : (
               <ScrollArea className="h-[calc(100vh-14rem)]">
                 <div className="grid grid-cols-1 gap-4 p-6 sm:grid-cols-2 lg:grid-cols-3">
-                  {tabEntries.map((entry) => renderCard(entry, canEdit))}
+                  {tabEntries.map((entry) =>
+                    renderCard(entry, canEdit, onSelectEntry)
+                  )}
                 </div>
               </ScrollArea>
             )}
@@ -161,3 +199,5 @@ export function ResearchTabs({
     </Tabs>
   );
 }
+
+export { getEntriesByCategory };

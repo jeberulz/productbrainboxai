@@ -1,6 +1,27 @@
 import { query, mutation } from "./_generated/server";
+import { internal } from "./_generated/api";
 import { v } from "convex/values";
 import { checkAccess, extractUserId } from "./lib/permissions";
+import {
+  type QualityTier,
+  type SubscriptionPlan,
+  resolveModel,
+  PLAN_LIMITS,
+} from "./ai/types";
+
+// ---------------------------------------------------------------------------
+// Helpers: billing period boundaries (calendar month)
+// ---------------------------------------------------------------------------
+
+function getMonthStart(ts: number): number {
+  const d = new Date(ts);
+  return new Date(d.getFullYear(), d.getMonth(), 1).getTime();
+}
+
+function getNextMonthStart(ts: number): number {
+  const d = new Date(ts);
+  return new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime();
+}
 
 export const getAll = query({
   args: {},
@@ -84,6 +105,15 @@ export const create = mutation({
     ),
     startDate: v.string(),
     endDate: v.string(),
+    // AI generation fields (optional)
+    qualityTier: v.optional(v.string()),
+    generatePlan: v.optional(v.boolean()),
+    projectType: v.optional(v.string()),
+    focusAreas: v.optional(v.array(v.string())),
+    targetAudience: v.optional(v.string()),
+    knownCompetitors: v.optional(v.string()),
+    includeResearch: v.optional(v.boolean()),
+    sprintDuration: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
@@ -91,13 +121,415 @@ export const create = mutation({
 
     const userId = extractUserId(identity.subject);
     const now = Date.now();
+
+    const { generatePlan, qualityTier: tierArg, ...projectFields } = args;
+    const shouldGenerate = generatePlan === true;
+    const qualityTier = (tierArg ?? "standard") as QualityTier;
+
+    // --- Quota reservation (atomic within this mutation) ---
+    if (shouldGenerate) {
+      let subscription = await ctx.db
+        .query("subscriptions")
+        .withIndex("by_userId", (q) => q.eq("userId", userId))
+        .first();
+
+      if (!subscription) {
+        const subId = await ctx.db.insert("subscriptions", {
+          userId,
+          plan: "free",
+          generationsUsed: 0,
+          generationsLimit: 2,
+          currentPeriodStart: getMonthStart(now),
+          currentPeriodEnd: getNextMonthStart(now),
+          createdAt: now,
+          updatedAt: now,
+        });
+        subscription = (await ctx.db.get(subId))!;
+      }
+
+      // Auto-reset if billing period has expired
+      if (now >= subscription.currentPeriodEnd) {
+        await ctx.db.patch(subscription._id, {
+          generationsUsed: 0,
+          currentPeriodStart: getMonthStart(now),
+          currentPeriodEnd: getNextMonthStart(now),
+          updatedAt: now,
+        });
+        subscription = (await ctx.db.get(subscription._id))!;
+      }
+
+      // Validate tier is allowed by plan
+      const planLimits = PLAN_LIMITS[subscription.plan as SubscriptionPlan];
+      if (!planLimits.allowedTiers.includes(qualityTier)) {
+        throw new Error(
+          "Premium quality requires a Pro or Team plan."
+        );
+      }
+
+      // Check generation quota
+      if (subscription.generationsUsed >= subscription.generationsLimit) {
+        throw new Error(
+          `You've used all ${subscription.generationsLimit} generations this month. Upgrade your plan for more.`
+        );
+      }
+
+      // Reserve: atomically increment usage
+      await ctx.db.patch(subscription._id, {
+        generationsUsed: subscription.generationsUsed + 1,
+        updatedAt: now,
+      });
+    }
+
+    // Resolve quality tier to internal model name
+    const resolvedModel = shouldGenerate
+      ? resolveModel(qualityTier)
+      : undefined;
+
     const id = await ctx.db.insert("projects", {
-      ...args,
-      userId: userId,
+      ...projectFields,
+      qualityTier,
+      aiModel: resolvedModel,
+      userId,
       createdAt: now,
       updatedAt: now,
+      ...(shouldGenerate
+        ? {
+            generationStatus: "generating_structure" as const,
+            generationPhases: {
+              structure: { status: "pending" },
+              tasks: { status: "pending" },
+              research: { status: "pending" },
+            },
+          }
+        : {}),
     });
+
+    // Schedule AI generation if requested
+    if (shouldGenerate) {
+      await ctx.scheduler.runAfter(
+        0,
+        internal.ai.orchestrator.startGeneration,
+        { projectId: id }
+      );
+    }
+
+    // Schedule project created email
+    const creatorEmail = identity.email;
+    const creatorName = identity.name ?? "";
+    if (creatorEmail) {
+      const tierLabels: Record<string, string> = {
+        standard: "Standard (Claude Haiku)",
+        premium: "Premium (Claude Sonnet 4)",
+      };
+
+      await ctx.scheduler.runAfter(
+        0,
+        internal.emails.sendProjectCreatedEmail,
+        {
+          toEmail: creatorEmail,
+          toName: creatorName,
+          projectName: args.name,
+          projectDescription: args.description,
+          projectType: args.projectType ?? null,
+          focusAreas: args.focusAreas ?? [],
+          sprintDuration: args.sprintDuration ?? 14,
+          startDate: args.startDate,
+          endDate: args.endDate,
+          isAiGenerated: shouldGenerate,
+          aiModelLabel: shouldGenerate
+            ? (tierLabels[qualityTier] ?? qualityTier)
+            : null,
+          slug: args.slug,
+        }
+      );
+    }
+
     return id;
+  },
+});
+
+export const cancelGeneration = mutation({
+  args: { id: v.id("projects") },
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Unauthorized");
+    await checkAccess(ctx, args.id, identity.subject, "owner");
+
+    const project = await ctx.db.get(args.id);
+    if (!project) throw new Error("Project not found");
+
+    await ctx.db.patch(args.id, {
+      generationStatus: "cancelled",
+      updatedAt: Date.now(),
+    });
+    return args.id;
+  },
+});
+
+export const retryGeneration = mutation({
+  args: {
+    id: v.id("projects"),
+    forceFullRestart: v.optional(v.boolean()),
+  },
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Unauthorized");
+    await checkAccess(ctx, args.id, identity.subject, "owner");
+
+    const project = await ctx.db.get(args.id);
+    if (!project) throw new Error("Project not found");
+
+    const status = project.generationStatus;
+    const canRetry =
+      status === "error" ||
+      status === "generating_structure" ||
+      status === "generating_tasks" ||
+      status === "generating_research";
+
+    if (!canRetry) {
+      throw new Error("Generation is not in a retryable state");
+    }
+
+    const genPhases = project.generationPhases;
+    const structureStatus = genPhases?.structure?.status;
+    const tasksStatus = genPhases?.tasks?.status;
+    const researchStatus = genPhases?.research?.status;
+
+    // Helper: reconstruct ProjectInput from stored project fields
+    const buildProjectInput = () =>
+      JSON.stringify({
+        projectName: project.name,
+        projectDescription: project.description,
+        sprintDuration: project.sprintDuration ?? 14,
+        projectType: project.projectType,
+        focusAreas: project.focusAreas,
+        targetAudience: project.targetAudience,
+        knownCompetitors: project.knownCompetitors,
+        includeResearch: project.includeResearch ?? true,
+      });
+
+    // Helper: delete all generated data (full wipe)
+    const deleteAllGeneratedData = async () => {
+      const phases = await ctx.db
+        .query("phases")
+        .withIndex("by_projectId", (q) => q.eq("projectId", args.id))
+        .collect();
+      for (const phase of phases) await ctx.db.delete(phase._id);
+
+      const tasks = await ctx.db
+        .query("tasks")
+        .withIndex("by_projectId", (q) => q.eq("projectId", args.id))
+        .collect();
+      for (const task of tasks) await ctx.db.delete(task._id);
+
+      const deliverables = await ctx.db
+        .query("deliverables")
+        .withIndex("by_projectId", (q) => q.eq("projectId", args.id))
+        .collect();
+      for (const deliverable of deliverables) await ctx.db.delete(deliverable._id);
+
+      const schedules = await ctx.db
+        .query("dailySchedule")
+        .withIndex("by_projectId", (q) => q.eq("projectId", args.id))
+        .collect();
+      for (const schedule of schedules) await ctx.db.delete(schedule._id);
+
+      const research = await ctx.db
+        .query("research")
+        .withIndex("by_projectId", (q) => q.eq("projectId", args.id))
+        .collect();
+      for (const item of research) await ctx.db.delete(item._id);
+
+      // Also clean up usage records (will be re-created during regeneration)
+      const usageRecords = await ctx.db
+        .query("generationUsage")
+        .withIndex("by_projectId", (q) => q.eq("projectId", args.id))
+        .collect();
+      for (const record of usageRecords) await ctx.db.delete(record._id);
+    };
+
+    // -------------------------------------------------------------------
+    // Case 2: Tasks failed mid-wave — resume from failed phase
+    // (structure is done, tasks errored or stuck, NOT a forced restart)
+    // -------------------------------------------------------------------
+    if (
+      !args.forceFullRestart &&
+      structureStatus === "done" &&
+      (tasksStatus === "error" || tasksStatus === "in_progress")
+    ) {
+      // Determine which phase to resume from
+      const tasksPhaseData = genPhases?.tasks as Record<string, unknown> | undefined;
+      const failedPhaseIndex =
+        typeof tasksPhaseData?.currentPhaseIndex === "number"
+          ? tasksPhaseData.currentPhaseIndex
+          : 0;
+
+      // Fetch phases sorted by order
+      const dbPhases = await ctx.db
+        .query("phases")
+        .withIndex("by_projectId", (q) => q.eq("projectId", args.id))
+        .collect();
+      dbPhases.sort((a, b) => a.order - b.order);
+      const phaseIds = dbPhases.map((p) => p._id);
+
+      // Delete tasks + deliverables from failed phase onward
+      for (let i = failedPhaseIndex; i < dbPhases.length; i++) {
+        const phaseTasks = await ctx.db
+          .query("tasks")
+          .withIndex("by_phaseId", (q) => q.eq("phaseId", dbPhases[i]._id))
+          .collect();
+        for (const task of phaseTasks) await ctx.db.delete(task._id);
+
+        const phaseDeliverables = await ctx.db
+          .query("deliverables")
+          .withIndex("by_phaseId", (q) => q.eq("phaseId", dbPhases[i]._id))
+          .collect();
+        for (const d of phaseDeliverables) await ctx.db.delete(d._id);
+      }
+
+      // Delete research (will be regenerated after tasks complete)
+      const research = await ctx.db
+        .query("research")
+        .withIndex("by_projectId", (q) => q.eq("projectId", args.id))
+        .collect();
+      for (const item of research) await ctx.db.delete(item._id);
+
+      // Count remaining tasks + deliverables (from completed phases)
+      const remainingTasks = await ctx.db
+        .query("tasks")
+        .withIndex("by_projectId", (q) => q.eq("projectId", args.id))
+        .collect();
+      const remainingDeliverables = await ctx.db
+        .query("deliverables")
+        .withIndex("by_projectId", (q) => q.eq("projectId", args.id))
+        .collect();
+
+      // Get identifier prefix from existing tasks, or derive from project name
+      let identifierPrefix = "XX";
+      if (remainingTasks.length > 0) {
+        const parts = remainingTasks[0].identifier.split("-");
+        if (parts.length >= 2) identifierPrefix = parts[0];
+      } else {
+        identifierPrefix = project.name
+          .split(/\s+/)
+          .map((w) => w[0])
+          .join("")
+          .toUpperCase()
+          .slice(0, 2);
+      }
+
+      const projectInput = buildProjectInput();
+      const model = project.aiModel ?? "claude-sonnet-4";
+
+      await ctx.db.patch(args.id, {
+        generationStatus: "generating_tasks",
+        generationError: undefined,
+        generationPhases: {
+          structure: { status: "done" },
+          tasks: {
+            status: "in_progress",
+            totalPhases: phaseIds.length,
+            completedPhases: failedPhaseIndex,
+            totalTasksGenerated: remainingTasks.length,
+            totalDeliverablesGenerated: remainingDeliverables.length,
+          },
+          research: { status: "pending" },
+        },
+        updatedAt: Date.now(),
+      });
+
+      await ctx.scheduler.runAfter(
+        0,
+        internal.ai.generateTasks.generatePhaseTasksBatch,
+        {
+          projectId: args.id,
+          phaseIds,
+          phaseIndex: failedPhaseIndex,
+          identifierPrefix,
+          taskCounter: remainingTasks.length,
+          deliverableCounter: remainingDeliverables.length,
+          projectInput,
+          model,
+        }
+      );
+
+      return args.id;
+    }
+
+    // -------------------------------------------------------------------
+    // Case 3: Research failed — keep structure + tasks, retry research only
+    // -------------------------------------------------------------------
+    if (
+      !args.forceFullRestart &&
+      structureStatus === "done" &&
+      tasksStatus === "done" &&
+      (researchStatus === "error" || researchStatus === "in_progress")
+    ) {
+      // Delete only research entries
+      const research = await ctx.db
+        .query("research")
+        .withIndex("by_projectId", (q) => q.eq("projectId", args.id))
+        .collect();
+      for (const item of research) await ctx.db.delete(item._id);
+
+      // Clean up research usage record (will be re-created)
+      const researchUsage = await ctx.db
+        .query("generationUsage")
+        .withIndex("by_projectId", (q) => q.eq("projectId", args.id))
+        .collect();
+      for (const record of researchUsage) {
+        if (record.phase === "research") await ctx.db.delete(record._id);
+      }
+
+      const projectInput = buildProjectInput();
+      const model = project.aiModel ?? "claude-sonnet-4";
+
+      await ctx.db.patch(args.id, {
+        generationStatus: "generating_research",
+        generationError: undefined,
+        generationPhases: {
+          structure: { status: "done" },
+          tasks: genPhases?.tasks ?? { status: "done" },
+          research: { status: "in_progress" },
+        },
+        updatedAt: Date.now(),
+      });
+
+      await ctx.scheduler.runAfter(
+        0,
+        internal.ai.generateResearch.generate,
+        {
+          projectId: args.id,
+          projectInput,
+          model,
+        }
+      );
+
+      return args.id;
+    }
+
+    // -------------------------------------------------------------------
+    // Case 1 (default): Full restart — delete everything, start from scratch
+    // (forceFullRestart === true, structure failed, or any other scenario)
+    // -------------------------------------------------------------------
+    await deleteAllGeneratedData();
+
+    await ctx.db.patch(args.id, {
+      generationStatus: "generating_structure",
+      generationError: undefined,
+      generationPhases: {
+        structure: { status: "pending" },
+        tasks: { status: "pending" },
+        research: { status: "pending" },
+      },
+      updatedAt: Date.now(),
+    });
+
+    await ctx.scheduler.runAfter(0, internal.ai.orchestrator.startGeneration, {
+      projectId: args.id,
+    });
+
+    return args.id;
   },
 });
 
@@ -219,6 +651,15 @@ export const remove = mutation({
       .collect();
     for (const comment of comments) {
       await ctx.db.delete(comment._id);
+    }
+
+    // Delete all related generation usage records
+    const usageRecords = await ctx.db
+      .query("generationUsage")
+      .withIndex("by_projectId", (q) => q.eq("projectId", args.id))
+      .collect();
+    for (const record of usageRecords) {
+      await ctx.db.delete(record._id);
     }
 
     // Delete the project itself

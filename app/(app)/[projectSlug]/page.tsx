@@ -4,11 +4,14 @@ import { useParams } from "next/navigation";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { useProject } from "@/hooks/use-project";
+import { useGenerationStatus } from "@/hooks/use-generation-status";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DashboardStats } from "@/components/dashboard/dashboard-stats";
 import { PhaseProgress } from "@/components/dashboard/phase-progress";
 import { RecentActivity } from "@/components/dashboard/recent-activity";
 import { UpcomingDeliverables } from "@/components/dashboard/upcoming-deliverables";
+import { GenerationProgress } from "@/components/projects/generation-progress";
+import { Badge } from "@/components/ui/badge";
 import type { Task, Deliverable } from "@/lib/types";
 
 function DashboardSkeleton() {
@@ -133,19 +136,52 @@ export default function DashboardPage() {
     );
   }
 
+  const {
+    isGenerating,
+    generationStatus,
+    generationPhases,
+    generationError,
+    isComplete: generationComplete,
+    isError: generationFailed,
+    taskWaveProgress,
+  } = useGenerationStatus(project);
+
   const safePhases = phases ?? [];
   const safeTasks = tasks ?? [];
   const safeDeliverables = deliverables ?? [];
+
+  const showProgress =
+    isGenerating || generationComplete || generationFailed;
 
   return (
     <div className="space-y-6">
       {/* Page header */}
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
+        <div className="flex items-center gap-2">
+          <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
+          {(project.qualityTier || project.aiModel) && (
+            <Badge variant="secondary" className="text-xs">
+              {(project.qualityTier ?? (project.aiModel === "claude-haiku" || project.aiModel === "gpt-4o-mini" ? "standard" : "premium")) === "premium"
+                ? "Premium"
+                : "Standard"}
+            </Badge>
+          )}
+        </div>
         <p className="text-sm text-muted-foreground">
           Overview and key metrics for {project.name}
         </p>
       </div>
+
+      {/* Generation progress (shown during/after AI generation) */}
+      {showProgress && generationStatus && (
+        <GenerationProgress
+          projectId={project._id}
+          generationStatus={generationStatus}
+          generationPhases={generationPhases}
+          generationError={generationError}
+          taskWaveProgress={taskWaveProgress}
+        />
+      )}
 
       {/* Stats row */}
       <DashboardStats tasks={safeTasks} deliverables={safeDeliverables} />

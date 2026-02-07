@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { useParams } from "next/navigation";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
@@ -8,8 +8,12 @@ import { useProject } from "@/hooks/use-project";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { usePermissions } from "@/hooks/use-permissions";
 import { PageSkeleton } from "@/components/shared/page-skeleton";
-import { ResearchTabs } from "@/components/research/research-tabs";
+import {
+  ResearchTabs,
+  getEntriesByCategory,
+} from "@/components/research/research-tabs";
 import { CreateResearchDialog } from "@/components/research/create-research-dialog";
+import { ResearchDetailPanel } from "@/components/research/research-detail-panel";
 import { Button } from "@/components/ui/button";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Add01Icon, Search01Icon } from "@hugeicons/core-free-icons";
@@ -23,7 +27,7 @@ export default function ResearchPage() {
   const { project, members, isLoading: projectLoading } =
     useProject(projectSlug);
   const { user } = useCurrentUser();
-  const { canEdit } = usePermissions({
+  const { canEdit, canComment, isOwner } = usePermissions({
     project,
     members,
     currentUserId: user?.id,
@@ -39,6 +43,24 @@ export default function ResearchPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [defaultCategory, setDefaultCategory] =
     useState<ResearchCategory>("competitor");
+  const [selectedEntryId, setSelectedEntryId] = useState<string | null>(null);
+  const [detailOpen, setDetailOpen] = useState(false);
+
+  // Keep selected entry in sync with live data from Convex
+  const liveSelectedEntry = useMemo(() => {
+    if (!selectedEntryId || !research) return null;
+    return research.find((e) => e._id === selectedEntryId) ?? null;
+  }, [selectedEntryId, research]);
+
+  // Get all entries in the same category as the selected entry (for j/k nav)
+  const categoryEntries = useMemo(() => {
+    if (!liveSelectedEntry || !research) return [];
+    const category =
+      liveSelectedEntry.category === "note"
+        ? "reference"
+        : liveSelectedEntry.category;
+    return getEntriesByCategory(research, category as ResearchCategory);
+  }, [liveSelectedEntry, research]);
 
   const handleCreateClick = useCallback((category: ResearchCategory) => {
     setDefaultCategory(category);
@@ -48,6 +70,22 @@ export default function ResearchPage() {
   const handleAddClick = useCallback(() => {
     setDefaultCategory("competitor");
     setCreateOpen(true);
+  }, []);
+
+  const handleSelectEntry = useCallback((entry: Research) => {
+    setSelectedEntryId(entry._id);
+    setDetailOpen(true);
+  }, []);
+
+  const handleNavigate = useCallback((entry: Research) => {
+    setSelectedEntryId(entry._id);
+  }, []);
+
+  const handleDetailClose = useCallback((open: boolean) => {
+    setDetailOpen(open);
+    if (!open) {
+      setSelectedEntryId(null);
+    }
   }, []);
 
   // Loading state
@@ -109,6 +147,7 @@ export default function ResearchPage() {
         entries={research}
         canEdit={canEdit}
         onCreateClick={handleCreateClick}
+        onSelectEntry={handleSelectEntry}
       />
 
       {/* Create research dialog */}
@@ -118,6 +157,17 @@ export default function ResearchPage() {
         open={createOpen}
         onOpenChange={setCreateOpen}
         defaultCategory={defaultCategory}
+      />
+
+      {/* Detail panel */}
+      <ResearchDetailPanel
+        entry={liveSelectedEntry}
+        entries={categoryEntries}
+        open={detailOpen}
+        onOpenChange={handleDetailClose}
+        onNavigate={handleNavigate}
+        isOwner={isOwner}
+        canComment={canComment}
       />
     </div>
   );
