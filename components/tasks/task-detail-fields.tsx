@@ -1,8 +1,6 @@
 "use client";
 
 import { useCallback } from "react";
-import { StatusSelect } from "@/components/shared/status-select";
-import { PrioritySelect } from "@/components/shared/priority-select";
 import {
   Select,
   SelectContent,
@@ -17,7 +15,7 @@ import {
   Clock01Icon,
   Wrench01Icon,
 } from "@hugeicons/core-free-icons";
-import type { Task, Phase, TaskStatus, TaskPriority } from "@/lib/types";
+import type { Task, Phase } from "@/lib/types";
 import type { Id } from "@/convex/_generated/dataModel";
 
 interface TaskDetailFieldsProps {
@@ -51,20 +49,6 @@ export function TaskDetailFields({
   canEdit,
   onUpdate,
 }: TaskDetailFieldsProps) {
-  const handleStatusChange = useCallback(
-    (status: TaskStatus) => {
-      onUpdate("status", status);
-    },
-    [onUpdate]
-  );
-
-  const handlePriorityChange = useCallback(
-    (priority: TaskPriority) => {
-      onUpdate("priority", priority);
-    },
-    [onUpdate]
-  );
-
   const handlePhaseChange = useCallback(
     (phaseId: string) => {
       onUpdate("phaseId", phaseId as Id<"phases">);
@@ -103,44 +87,8 @@ export function TaskDetailFields({
     [onUpdate]
   );
 
-  // Only pass valid priorities to PrioritySelect
-  const displayPriority =
-    task.priority !== "none"
-      ? (task.priority as "urgent" | "high" | "medium" | "low")
-      : "medium";
-
   return (
     <div className="flex flex-col border-b border-border px-4 py-3">
-      {/* Status */}
-      <FieldRow
-        label="Status"
-        icon={
-          <span className="size-3.5 rounded-full border-2 border-muted-foreground/40" />
-        }
-      >
-        <StatusSelect
-          value={task.status === "cancelled" ? "backlog" : task.status}
-          onChange={handleStatusChange}
-          disabled={!canEdit}
-        />
-      </FieldRow>
-
-      {/* Priority */}
-      <FieldRow
-        label="Priority"
-        icon={
-          <span className="flex size-3.5 items-center justify-center text-muted-foreground">
-            !
-          </span>
-        }
-      >
-        <PrioritySelect
-          value={displayPriority}
-          onChange={(p) => handlePriorityChange(p as TaskPriority)}
-          disabled={!canEdit}
-        />
-      </FieldRow>
-
       {/* Phase */}
       <FieldRow
         label="Phase"

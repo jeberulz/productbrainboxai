@@ -4,7 +4,21 @@ import { useState, useRef, useCallback, type KeyboardEvent } from "react";
 import { useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { toast } from "sonner";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Delete01Icon } from "@hugeicons/core-free-icons";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { StatusSelect } from "@/components/shared/status-select";
 import { PrioritySelect } from "@/components/shared/priority-select";
 import type { Task, TaskStatus, TaskPriority } from "@/lib/types";
@@ -12,9 +26,10 @@ import type { Task, TaskStatus, TaskPriority } from "@/lib/types";
 interface TaskDetailHeaderProps {
   task: Task;
   canEdit: boolean;
+  onDelete?: () => void;
 }
 
-export function TaskDetailHeader({ task, canEdit }: TaskDetailHeaderProps) {
+export function TaskDetailHeader({ task, canEdit, onDelete }: TaskDetailHeaderProps) {
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [editedTitle, setEditedTitle] = useState(task.title);
   const titleInputRef = useRef<HTMLInputElement>(null);
@@ -119,7 +134,7 @@ export function TaskDetailHeader({ task, canEdit }: TaskDetailHeaderProps) {
         </h2>
       )}
 
-      {/* Inline status + priority */}
+      {/* Inline status + priority + delete */}
       <div className="flex items-center gap-1">
         <StatusSelect
           value={task.status === "cancelled" ? "backlog" : task.status}
@@ -131,6 +146,43 @@ export function TaskDetailHeader({ task, canEdit }: TaskDetailHeaderProps) {
           onChange={(p) => handlePriorityChange(p as TaskPriority)}
           disabled={!canEdit}
         />
+        {canEdit && onDelete && (
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="ml-auto h-7 w-7 text-muted-foreground hover:text-destructive"
+              >
+                <HugeiconsIcon
+                  icon={Delete01Icon}
+                  strokeWidth={2}
+                  className="size-3.5"
+                />
+                <span className="sr-only">Delete task</span>
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete task</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Are you sure you want to delete &ldquo;{task.title}&rdquo;?
+                  This action cannot be undone.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel size="sm">Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  variant="destructive"
+                  size="sm"
+                  onClick={onDelete}
+                >
+                  Delete
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        )}
       </div>
     </div>
   );

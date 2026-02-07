@@ -24,6 +24,7 @@ interface TaskDetailPanelProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   canEdit: boolean;
+  onTaskDeleted?: () => void;
 }
 
 export function TaskDetailPanel({
@@ -32,10 +33,12 @@ export function TaskDetailPanel({
   open,
   onOpenChange,
   canEdit,
+  onTaskDeleted,
 }: TaskDetailPanelProps) {
   const updateTask = useMutation(api.tasks.update);
   const updateStatus = useMutation(api.tasks.updateStatus);
   const updatePriority = useMutation(api.tasks.updatePriority);
+  const removeTask = useMutation(api.tasks.remove);
 
   const handleFieldUpdate = useCallback(
     async (field: string, value: unknown) => {
@@ -89,6 +92,18 @@ export function TaskDetailPanel({
     [task, updateTask]
   );
 
+  const handleDelete = useCallback(async () => {
+    if (!task) return;
+    try {
+      await removeTask({ id: task._id });
+      toast.success("Task deleted");
+      onOpenChange(false);
+      onTaskDeleted?.();
+    } catch {
+      toast.error("Failed to delete task");
+    }
+  }, [task, removeTask, onOpenChange, onTaskDeleted]);
+
   if (!task) return null;
 
   return (
@@ -106,7 +121,7 @@ export function TaskDetailPanel({
         <ScrollArea className="h-full">
           <div className="flex flex-col">
             {/* Header with title, status, priority */}
-            <TaskDetailHeader task={task} canEdit={canEdit} />
+            <TaskDetailHeader task={task} canEdit={canEdit} onDelete={canEdit ? handleDelete : undefined} />
 
             {/* Field grid */}
             <TaskDetailFields
