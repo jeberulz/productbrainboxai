@@ -34,6 +34,65 @@ function cleanJsonString(raw: string): string {
   return cleaned;
 }
 
+/**
+ * Attempt to repair truncated JSON by closing open strings, arrays, and objects.
+ * This handles the common case where the LLM response hits maxTokens mid-output.
+ */
+function repairTruncatedJson(json: string): string {
+  let repaired = json.trimEnd();
+
+  // If it ends mid-string, close the string
+  // Count unescaped quotes to detect open strings
+  let inString = false;
+  for (let i = 0; i < repaired.length; i++) {
+    if (repaired[i] === "\\" && inString) {
+      i++; // skip escaped char
+      continue;
+    }
+    if (repaired[i] === '"') {
+      inString = !inString;
+    }
+  }
+  if (inString) {
+    repaired += '"';
+  }
+
+  // Remove any trailing comma or colon (invalid JSON endings)
+  repaired = repaired.replace(/[,:\s]+$/, "");
+
+  // If we're mid-key-value pair (ends with a key like `"field"`), remove the dangling key
+  const danglingKeyMatch = repaired.match(/,\s*"[^"]*"\s*$/);
+  if (danglingKeyMatch) {
+    repaired = repaired.slice(0, -danglingKeyMatch[0].length);
+  }
+
+  // Close open brackets/braces
+  const stack: string[] = [];
+  inString = false;
+  for (let i = 0; i < repaired.length; i++) {
+    if (repaired[i] === "\\" && inString) {
+      i++;
+      continue;
+    }
+    if (repaired[i] === '"') {
+      inString = !inString;
+      continue;
+    }
+    if (inString) continue;
+
+    if (repaired[i] === "{") stack.push("}");
+    else if (repaired[i] === "[") stack.push("]");
+    else if (repaired[i] === "}" || repaired[i] === "]") stack.pop();
+  }
+
+  // Close in reverse order
+  while (stack.length > 0) {
+    repaired += stack.pop();
+  }
+
+  return repaired;
+}
+
 function extractJson(raw: string): string {
   const cleaned = cleanJsonString(raw);
 
@@ -46,8 +105,27 @@ function extractJson(raw: string): string {
     const firstBrace = cleaned.indexOf("{");
     const lastBrace = cleaned.lastIndexOf("}");
     if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
-      return cleaned.slice(firstBrace, lastBrace + 1);
+      const extracted = cleaned.slice(firstBrace, lastBrace + 1);
+      try {
+        JSON.parse(extracted);
+        return extracted;
+      } catch {
+        // Try repairing truncated JSON
+      }
     }
+
+    // Last resort: try to repair truncated JSON from first brace
+    if (firstBrace !== -1) {
+      const truncated = cleaned.slice(firstBrace);
+      const repaired = repairTruncatedJson(truncated);
+      try {
+        JSON.parse(repaired);
+        return repaired;
+      } catch {
+        // Repair failed, fall through to error
+      }
+    }
+
     throw new ParseError(`Could not extract JSON from response: ${cleaned.slice(0, 200)}...`, raw);
   }
 }

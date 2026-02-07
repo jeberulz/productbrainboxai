@@ -47,6 +47,7 @@ async function callAnthropic(
 
   return {
     content: textBlock.text,
+    finishReason: response.stop_reason === "max_tokens" ? "max_tokens" : "end_turn",
     usage: {
       inputTokens: response.usage.input_tokens,
       outputTokens: response.usage.output_tokens,
@@ -74,8 +75,11 @@ async function callOpenAI(
     throw new Error("No content in OpenAI response");
   }
 
+  const finishReason = response.choices[0]?.finish_reason;
+
   return {
     content,
+    finishReason: finishReason === "length" ? "length" : "stop",
     usage: {
       inputTokens: response.usage?.prompt_tokens ?? 0,
       outputTokens: response.usage?.completion_tokens ?? 0,

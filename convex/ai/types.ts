@@ -70,6 +70,7 @@ export interface LLMRequest {
 
 export interface LLMResponse {
   content: string;
+  finishReason: "end_turn" | "max_tokens" | "stop" | "length" | "unknown";
   usage: {
     inputTokens: number;
     outputTokens: number;

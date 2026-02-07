@@ -78,14 +78,14 @@ export const generate = internalAction({
       try {
         const prompt =
           attempt > 0
-            ? `${user}\n\nIMPORTANT: Your previous response was invalid JSON. Please ensure you return ONLY a valid JSON object with no markdown formatting, no code fences, and no explanation text.`
+            ? `${user}\n\nIMPORTANT: Your previous response was truncated or invalid JSON. Return ONLY a valid JSON object. Keep task descriptions concise (100-200 words) to fit within output limits. No markdown formatting, no code fences, no explanation text.`
             : user;
 
         const response = await callLLM({
           model,
           systemPrompt: system,
           userPrompt: prompt,
-          maxTokens: 8000,
+          maxTokens: 16000,
         });
 
         const tasksOutput = parseTasksResponse(response.content);
@@ -231,14 +231,14 @@ export const generatePhaseTasksBatch = internalAction({
       try {
         const prompt =
           attempt > 0
-            ? `${user}\n\nIMPORTANT: Your previous response was invalid JSON. Please ensure you return ONLY a valid JSON object with no markdown formatting, no code fences, and no explanation text.`
+            ? `${user}\n\nIMPORTANT: Your previous response was truncated or invalid JSON. Return ONLY a valid JSON object. Keep task descriptions concise (100-200 words) to fit within output limits. No markdown formatting, no code fences, no explanation text.`
             : user;
 
         const response = await callLLM({
           model,
           systemPrompt: system,
           userPrompt: prompt,
-          maxTokens: 4000,
+          maxTokens: 8000,
         });
 
         const output = parsePhaseTasksResponse(response.content);
