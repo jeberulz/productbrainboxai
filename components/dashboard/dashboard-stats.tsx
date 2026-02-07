@@ -33,9 +33,13 @@ interface StatCard {
 export function DashboardStats({ tasks, deliverables }: DashboardStatsProps) {
   const stats = useMemo((): StatCard[] => {
     const totalTasks = tasks.length;
+    const cancelledTasks = tasks.filter(
+      (t) => t.status === "cancelled"
+    ).length;
+    const activeTasks = totalTasks - cancelledTasks;
     const completedTasks = tasks.filter((t) => t.status === "done").length;
     const completedTaskPercent =
-      totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+      activeTasks > 0 ? Math.round((completedTasks / activeTasks) * 100) : 0;
 
     const inProgressTasks = tasks.filter(
       (t) => t.status === "in_progress"
@@ -58,10 +62,13 @@ export function DashboardStats({ tasks, deliverables }: DashboardStatsProps) {
       (sum, t) => sum + (t.actualHours ?? 0),
       0
     );
+    const completedHours = totalHours - remainingHours;
     const hoursSubtitle =
       actualHours > 0
         ? `${actualHours}h logged of ${totalHours}h`
-        : `${remainingHours}h remaining of ${totalHours}h`;
+        : completedHours > 0
+          ? `${completedHours}h done of ${totalHours}h`
+          : `of ${totalHours}h estimated`;
 
     return [
       {
@@ -75,7 +82,7 @@ export function DashboardStats({ tasks, deliverables }: DashboardStatsProps) {
       {
         label: "In Progress",
         value: inProgressTasks,
-        subtitle: `${totalTasks - completedTasks - inProgressTasks} remaining`,
+        subtitle: `${activeTasks - completedTasks - inProgressTasks} remaining`,
         icon: Activity01Icon,
         iconClassName:
           "text-amber-500 bg-amber-500/10 dark:text-amber-400 dark:bg-amber-400/15",
@@ -90,7 +97,7 @@ export function DashboardStats({ tasks, deliverables }: DashboardStatsProps) {
       },
       {
         label: "Hours",
-        value: actualHours > 0 ? actualHours : remainingHours,
+        value: remainingHours,
         subtitle: hoursSubtitle,
         icon: Clock01Icon,
         iconClassName:
