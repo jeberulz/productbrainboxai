@@ -12,7 +12,9 @@ export const get = query({
   },
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Unauthorized");
+    if (!identity) {
+      return { inviteEmails: true, activityEmails: true };
+    }
 
     const userId = extractUserId(identity.subject);
 
