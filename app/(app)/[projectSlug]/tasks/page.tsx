@@ -217,6 +217,11 @@ export default function TasksPage() {
     setDetailOpen(false);
   }, []);
 
+  const handleTaskDeleted = useCallback(() => {
+    setSelectedTask(null);
+    setSelectedIndex(-1);
+  }, [setSelectedIndex]);
+
   // Keyboard shortcuts
   useKeyboardShortcuts({
     onNavigateDown: () => moveDown(Math.max(0, flatTaskList.length - 1)),
@@ -338,6 +343,7 @@ export default function TasksPage() {
         open={detailOpen}
         onOpenChange={setDetailOpen}
         canEdit={canEdit}
+        onTaskDeleted={handleTaskDeleted}
       />
 
       {/* Create task dialog */}
