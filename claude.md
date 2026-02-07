@@ -26,14 +26,21 @@ For the full AI generation specification, see **ProductBrainBox_AI_Sprint_Genera
 
 ## Tech Stack
 
-- **Framework**: Next.js 15 (App Router, server components by default, client components only when needed)
+- **Framework**: Next.js 16 (App Router, server components by default, client components only when needed)
+- **React**: 19
 - **Database**: Convex (real-time backend, no REST APIs, no polling)
-- **Auth**: Better Auth
-- **UI Components**: shadcn/ui (Lyra style, Emerald theme, Gray base, Radix UI)
+- **Auth**: `@convex-dev/auth` with Password + Google OAuth (NOT Better Auth)
+- **UI Components**: shadcn/ui (Radix Lyra style, Emerald theme, Gray base)
 - **Styling**: Tailwind CSS v4
-- **Icons**: HugeIcons (NOT Lucide — matches the shadcn Lyra preset)
-- **Font**: Geist Sans + Geist Mono (NOT Inter — matches the shadcn Lyra preset)
+- **Icons**: HugeIcons via `@hugeicons/react` + `@hugeicons/core-free-icons` (NOT Lucide)
+- **Font**: Geist Sans + Geist Mono via `next/font/google` (NOT Inter)
 - **Animations**: Framer Motion (subtle, Linear-style transitions — use sparingly)
+- **Toast**: Sonner (bottom-right, 3s auto-dismiss)
+- **Markdown**: react-markdown + remark-gfm
+- **Dates**: date-fns
+- **AI SDKs**: `@anthropic-ai/sdk` (Claude), `openai` (GPT)
+- **Email**: Resend (transactional emails for invites, activity)
+- **Validation**: Zod (used in AI response parsing)
 - **Deployment**: Vercel
 
 ---
@@ -49,7 +56,7 @@ https://ui.shadcn.com/create?base=radix&style=lyra&baseColor=gray&theme=emerald&
 
 ```
 Base:         Radix UI
-Style:        Lyra
+Style:        Radix Lyra (style key: "radix-lyra" in components.json)
 Base Color:   Gray
 Theme:        Emerald
 Icon Library: HugeIcons
@@ -59,15 +66,32 @@ Menu Color:   Default
 Menu Accent:  Subtle
 ```
 
-### shadcn Init Command
+### components.json (actual config)
 
-```bash
-npx shadcn@latest init \
-  --style lyra \
-  --base-color gray \
-  --theme emerald \
-  --icon-library hugeicons \
-  --css-variables
+```json
+{
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "style": "radix-lyra",
+  "rsc": true,
+  "tsx": true,
+  "tailwind": {
+    "config": "",
+    "css": "app/globals.css",
+    "baseColor": "gray",
+    "cssVariables": true,
+    "prefix": ""
+  },
+  "iconLibrary": "hugeicons",
+  "menuColor": "default",
+  "menuAccent": "subtle",
+  "aliases": {
+    "components": "@/components",
+    "utils": "@/lib/utils",
+    "ui": "@/components/ui",
+    "lib": "@/lib",
+    "hooks": "@/hooks"
+  }
+}
 ```
 
 ### CSS Theme Variables (use these exactly in globals.css)
@@ -159,39 +183,60 @@ npx shadcn@latest init \
 - Background: `#ffffff` | Foreground: `#0a0a0a`
 - Primary (Emerald): ~`#059669` | Secondary: `#f5f5f5` | Border: `#e5e5e5`
 
-### Font Setup
+### Font Setup (actual implementation)
 
-```bash
-npm install geist
-```
+Fonts are loaded via `next/font/google` in `app/layout.tsx`:
 
 ```typescript
-// app/layout.tsx
-import { GeistSans } from 'geist/font/sans';
-import { GeistMono } from 'geist/font/mono';
+import { Geist, Geist_Mono } from "next/font/google";
 
-<html className={`${GeistSans.variable} ${GeistMono.variable}`}>
+const geistSans = Geist({
+  variable: "--font-geist-sans",
+  subsets: ["latin"],
+});
+
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
+  subsets: ["latin"],
+});
+
+// Applied on <body>:
+<body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
 ```
 
+CSS variables in `globals.css`:
 ```css
 --font-sans: var(--font-geist-sans);
 --font-mono: var(--font-geist-mono);
 ```
 
-### Icon Setup
+### Icon Setup (actual implementation)
 
+Two packages installed:
 ```bash
-npm install hugeicons-react
+npm install @hugeicons/react @hugeicons/core-free-icons
 ```
 
+Import pattern:
 ```typescript
-import { Home01Icon, Settings01Icon, ChartIcon } from 'hugeicons-react';
-<Home01Icon size={20} />
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Notification03Icon, Add01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
+
+// Usage:
+<HugeiconsIcon icon={Notification03Icon} size={20} />
 ```
+
+**CRITICAL: Never import from `lucide-react`. It is not installed. Use only HugeIcons.**
+
+### Installed shadcn/ui Components (33)
+
+accordion, alert-dialog, avatar, badge, breadcrumb, button, calendar, card, checkbox, collapsible, combobox, command, dialog, dropdown-menu, field, input-group, input, label, navigation-menu, popover, progress, scroll-area, select, separator, sheet, sidebar, skeleton, sonner, switch, table, tabs, textarea, tooltip
+
+To add new components: `npx shadcn@latest add <component-name>`
 
 ### Component Styling Rules
 
-- ALL components use Lyra style. Do not mix with default or New York.
+- ALL components use Radix Lyra style. Do not mix with default or New York.
 - Primary buttons render Emerald green (--primary). This is the main action color.
 - Destructive actions use coral red (--destructive).
 - Ghost and outline variants use the gray base colors.
@@ -203,21 +248,21 @@ import { Home01Icon, Settings01Icon, ChartIcon } from 'hugeicons-react';
 
 ## App vs Marketing: Two Different Designs
 
-**App UI (/app/*)**: Uses the shadcn Lyra + Emerald theme above. Dark mode default. All components from shadcn. This is the product.
+**App UI (/app/*)**: Uses the shadcn Radix Lyra + Emerald theme above. Dark mode default. All components from shadcn. This is the product.
 
-**Marketing pages (/, /pricing, /about)**: Free to use a different visual style. Custom Tailwind classes, different colors, different layout. The marketing site sells the product. It doesn't need to match the product UI. Do not apply the emerald theme to marketing pages.
+**Marketing pages**: Built in a separate repository. Not in this codebase. The root `/` route redirects to `/login`.
 
 ---
 
 ## Design System Requirements
 
 ### Visual Direction
-- The app uses shadcn/ui Lyra style with Emerald theme and Gray base. All CSS variables defined above. Do not create a custom color system.
-- Default to dark mode. Support light mode toggle.
+- The app uses shadcn/ui Radix Lyra style with Emerald theme and Gray base. All CSS variables defined above. Do not create a custom color system.
+- Default to dark mode. Support light mode toggle via `next-themes`.
 - Primary action color: Emerald green (--primary). CTA, active state, accent.
 - Destructive color: Coral red (--destructive). Delete, cancel, error.
 - Font: Geist Sans + Geist Mono. Not Inter.
-- Icons: HugeIcons. Not Lucide.
+- Icons: HugeIcons (`@hugeicons/react` + `@hugeicons/core-free-icons`). Not Lucide.
 - Border radius: 0.625rem default via --radius.
 
 ### Interaction Patterns (Linear-inspired UX, shadcn Lyra UI)
@@ -239,9 +284,76 @@ import { Home01Icon, Settings01Icon, ChartIcon } from 'hugeicons-react';
 
 ---
 
+## Authentication (`@convex-dev/auth`)
+
+**CRITICAL: This project uses `@convex-dev/auth`, NOT Better Auth.**
+
+### Providers
+- **Password**: Email + password registration/login
+- **Google OAuth**: Via `@auth/core/providers/google`
+
+### Architecture
+- Auth is handled entirely through Convex HTTP routes — no Next.js middleware needed
+- `convex/auth.ts`: Main auth config with `convexAuth()`, defines providers and callbacks
+- `convex/auth.config.ts`: Provider configuration
+- `convex/http.ts`: HTTP router that registers auth routes via `auth.addHttpRoutes(http)`
+
+### Key Patterns
+
+**Frontend auth hook** (`hooks/use-auth.ts`):
+```typescript
+import { useConvexAuth } from "convex/react";
+import { useAuthActions } from "@convex-dev/auth/react";
+
+export function useAuth() {
+  const { isLoading, isAuthenticated } = useConvexAuth();
+  const { signIn, signOut } = useAuthActions();
+  return { isLoading, isAuthenticated, signIn, signOut };
+}
+```
+
+**Getting userId in Convex functions**:
+```typescript
+import { extractUserId } from "./lib/permissions";
+
+// In any query/mutation:
+const identity = await ctx.auth.getUserIdentity();
+if (!identity) throw new Error("Unauthorized");
+const userId = extractUserId(identity.subject);
+// identity.subject is "userId|sessionId" — extractUserId splits on "|"
+```
+
+**Auth callbacks** (`convex/auth.ts`):
+- `createOrUpdateUser`: Normalizes email to lowercase, creates/updates user
+- Auto-links first user to seeded "AutoCrew" project (transfers ownership from seed-user-001)
+- Links new users to pending project invites by matching email
+
+### Protected Routes
+- All `/app/*` routes require authentication
+- Auth layout at `app/(auth)/layout.tsx` handles login/signup
+- No middleware.ts — auth state checked client-side via `useConvexAuth()`
+- Invite route `/invite/[inviteToken]` is public but redirects to auth if not logged in
+
+---
+
 ## Core Data Models (Convex Schema)
 
+All fields marked optional use `v.optional()` for backward compatibility.
+
 ```
+// Users (extends authTables)
+users {
+  name: optional string
+  image: optional string
+  email: optional string
+  emailVerificationTime: optional number
+  phone: optional string
+  phoneVerificationTime: optional number
+  isAnonymous: optional boolean
+  pictureUrl: optional string      // Custom field
+  // Indexed by: email
+}
+
 // Projects
 projects {
   name: string
@@ -254,28 +366,25 @@ projects {
   createdAt: number
   updatedAt: number
 
-  // AI generation (see ProductBrainBox_AI_Sprint_Generation.md for full spec)
-  aiModel: "claude-sonnet" | "claude-haiku" | "gpt-4o" | "gpt-4o-mini" | null
-  generationStatus: "idle" | "generating_structure" | "generating_tasks" | "generating_research" | "complete" | "error"
-  generationError: string | null
-  generationCompletedAt: number | null
-  projectType: string | null
-  focusAreas: string[]
-  targetAudience: string | null
-  knownCompetitors: string | null
-  includeResearch: boolean
-  sprintDuration: number
-}
+  // AI generation fields (all optional for backward compatibility)
+  aiModel: optional string         // "claude-sonnet" | "claude-haiku" | "gpt-4o" | "gpt-4o-mini"
+  generationStatus: optional string // "idle" | "generating_structure" | "generating_tasks" | "generating_research" | "complete" | "error"
+  generationError: optional string
+  generationPhases: optional object {    // Per-phase tracking
+    structure: { status: string, error?: string }
+    tasks: { status: string, error?: string }
+    research: { status: string, error?: string }
+  }
+  generationCompletedAt: optional number
 
-// API keys for AI generation (user-provided keys, encrypted)
-apiKeys {
-  userId: string
-  provider: "anthropic" | "openai"
-  encryptedKey: string
-  isValid: boolean
-  lastTestedAt: number | null
-  createdAt: number
-  updatedAt: number
+  // Project creation input (stored for regeneration)
+  projectType: optional string
+  focusAreas: optional string[]
+  targetAudience: optional string
+  knownCompetitors: optional string
+  includeResearch: optional boolean
+  sprintDuration: optional number
+  // Indexed by: slug, userId
 }
 
 // Phases (groups of tasks within a project)
@@ -287,6 +396,7 @@ phases {
   color: string (hex)
   startDay: number
   endDay: number
+  // Indexed by: projectId
 }
 
 // Tasks
@@ -295,45 +405,48 @@ tasks {
   phaseId: Id<"phases">
   identifier: string (e.g. "AC-001")
   title: string
-  description: string (rich markdown — AI-generated guide with: overview, "What to include" checklist, acceptance criteria, references, "Watch out for" pitfalls. Editable by user.)
+  description: string (rich markdown)
   deliverable: string
   priority: "urgent" | "high" | "medium" | "low" | "none"
   status: "backlog" | "todo" | "in_progress" | "in_review" | "done" | "cancelled"
   day: number
   estimatedHours: number
-  actualHours: number | null
+  actualHours: optional number
   tools: string[]
   notes: string
   order: number
-  dueDate: string | null
-  completedAt: number | null
+  dueDate: optional string
+  completedAt: optional number
   createdAt: number
   updatedAt: number
+  // Indexed by: projectId, phaseId, status, (projectId, status)
 }
 
 // Deliverables (trackable outputs)
 deliverables {
   projectId: Id<"projects">
-  taskId: Id<"tasks"> | null
+  taskId: optional Id<"tasks">
   phaseId: Id<"phases">
   name: string
   format: string (e.g. "Figma", "Google Docs", "PDF")
   status: "not_started" | "in_progress" | "in_review" | "complete"
-  fileUrl: string | null
-  assigneeId: string | null (userId — allows collaborators to own specific deliverables)
+  fileUrl: optional string
+  assigneeId: optional string
   dayDue: number
   order: number
+  // Indexed by: projectId, phaseId, taskId
 }
 
-// Research items (competitor analysis, heuristics, persona data)
+// Research items
 research {
   projectId: Id<"projects">
   category: "competitor" | "heuristic" | "persona" | "reference" | "note"
   title: string
   content: string (rich text / markdown)
-  score: number | null
+  score: optional number
   tags: string[]
   order: number
+  // Indexed by: projectId, (projectId, category)
 }
 
 // Daily schedule
@@ -346,53 +459,67 @@ dailySchedule {
   afternoonBlock: string
   deliverables: string
   totalHours: number
+  // Indexed by: projectId
 }
 
 // Activity log
 activity {
   projectId: Id<"projects">
-  taskId: Id<"tasks"> | null
+  taskId: optional Id<"tasks">
   action: string
   details: string
   userId: string
   userName: string
-  userAvatarUrl: string | null
+  userAvatarUrl: optional string
   createdAt: number
+  // Indexed by: projectId, (projectId, createdAt)
 }
 
 // Project members (collaboration)
 projectMembers {
   projectId: Id<"projects">
-  userId: string | null (null when invite is pending and user has no account yet)
+  userId: optional string (null when invite pending)
   email: string
   name: string
-  avatarUrl: string | null
+  avatarUrl: optional string
   role: "owner" | "collaborator" | "viewer"
-  invitedBy: string (userId of the person who sent the invite)
-  inviteToken: string (unique token for invite link)
+  invitedBy: string
+  inviterName: optional string
+  inviteToken: string
   invitedAt: number
-  acceptedAt: number | null
+  acceptedAt: optional number
   status: "pending" | "accepted" | "declined"
+  // Indexed by: projectId, userId, inviteToken, email
 }
 
-// Comments (on tasks and deliverables)
+// Comments
 comments {
   projectId: Id<"projects">
   parentType: "task" | "deliverable"
-  parentId: string (the _id of the task or deliverable)
+  parentId: string
   authorId: string
   authorName: string
-  authorAvatarUrl: string | null
-  body: string (markdown with @mentions stored as @[Name](userId))
-  mentions: string[] (array of userIds mentioned in this comment)
+  authorAvatarUrl: optional string
+  body: string (markdown with @mentions as @[Name](userId))
+  mentions: string[]
   isEdited: boolean
   createdAt: number
   updatedAt: number
+  // Indexed by: parentId, projectId
+}
+
+// Email preferences
+emailPreferences {
+  userId: string
+  projectId: optional Id<"projects">
+  inviteEmails: boolean
+  activityEmails: boolean
+  // Indexed by: userId, (userId, projectId)
 }
 
 // In-app notifications
 notifications {
-  userId: string (recipient)
+  userId: string
   projectId: Id<"projects">
   type: "mention" | "comment" | "status_change" | "deliverable_complete" | "invite"
   title: string
@@ -401,53 +528,88 @@ notifications {
   linkId: string
   isRead: boolean
   createdAt: number
+  // Indexed by: userId, (userId, isRead)
 }
 ```
+
+**Note:** There is no `apiKeys` table. AI API keys are stored as Convex environment variables (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`), not per-user.
+
+---
+
+## AI Sprint Plan Generation
+
+### Architecture
+
+3-phase pipeline chained via `ctx.scheduler.runAfter`. All files in `convex/ai/`.
+
+**Pipeline flow:**
+```
+projects.create (mutation)
+  → ctx.scheduler.runAfter(0, orchestrator.startGeneration)
+    → Phase 1: generateStructure.generate (phases + daily schedule)
+      → saveGenerated.saveStructure (mutation)
+        → ctx.scheduler.runAfter(0, generateTasks.generate)
+          → Phase 2: generateTasks.generate (tasks + deliverables per phase)
+            → saveGenerated.saveTasks (mutation)
+              → ctx.scheduler.runAfter(0, generateResearch.generate)
+                → Phase 3: generateResearch.generate (research brief)
+                  → saveGenerated.saveResearch (mutation)
+```
+
+### Files
+
+| File | Purpose |
+|---|---|
+| `orchestrator.ts` | Entry point `internalAction`. Validates env API keys, kicks off Phase 1 |
+| `generateStructure.ts` | Phase 1 `internalAction`. Generates phases + daily schedule |
+| `generateTasks.ts` | Phase 2 `internalAction`. Generates tasks + deliverables per phase |
+| `generateResearch.ts` | Phase 3 `internalAction`. Generates competitor/persona/reference research |
+| `enhanceDescription.ts` | Public `action`. Enhances project description via AI (used in create dialog) |
+| `llmClient.ts` | `callLLM` function. Supports Anthropic + OpenAI. Uses env var API keys |
+| `promptBuilder.ts` | System prompts for each phase: `buildStructurePrompt`, `buildTasksPrompt`, `buildResearchPrompt` |
+| `parseResponse.ts` | Zod-validated parsers: `parseStructureResponse`, `parseTasksResponse`, `parseResearchResponse` |
+| `saveGenerated.ts` | 4 `internalMutation`s: `updateStatus`, `saveStructure`, `saveTasks`, `saveResearch` |
+| `queries.ts` | 3 `internalQuery`s: `getProject`, `getPhase`, `getPhasesByProject` (bypass auth) |
+| `types.ts` | TypeScript types + `getProvider`, `getModelId` helpers |
+
+### Key Patterns
+- `"use node"` directive at top of files that call external APIs (orchestrator, generate*, enhanceDescription, llmClient)
+- All generation actions/mutations use `internalAction`/`internalMutation` (bypass auth when called from scheduler)
+- Scheduler chain: mutation saves data → schedules next action → repeat
+- Per-phase status tracking via `generationPhases` field on projects table
+- API keys are Convex env vars: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`
+- Zod validates all LLM responses before saving to DB
+- Seed data (`convex/seed.ts`) is the gold standard data shape for AI output
 
 ---
 
 ## Pages and Routes
 
 ```
-/                                  -> Landing page (marketing, own design)
-/login                             -> Auth page (Better Auth)
+/                                  -> Redirects to /login (marketing in separate repo)
+/login                             -> Email/password + Google OAuth
 /signup                            -> Registration
-/invite/[inviteToken]              -> Accept project invite (auto-redirects after auth)
+/invite/[inviteToken]              -> Accept project invite (public, redirects to auth if needed)
+
 /app                               -> Main app shell (authenticated)
-/app/projects                      -> Project list (includes projects you own + projects you're invited to)
-/app/projects/new                  -> Create new project (or from template)
-/app/[projectSlug]                 -> Project overview / dashboard
-/app/[projectSlug]/tasks           -> Task list (default view, Linear-style)
-/app/[projectSlug]/board           -> Kanban board view
-/app/[projectSlug]/timeline        -> Timeline / Gantt-lite view
-/app/[projectSlug]/deliverables    -> Deliverables checklist
-/app/[projectSlug]/research        -> Research hub
-/app/[projectSlug]/schedule        -> Daily schedule view
-/app/[projectSlug]/settings        -> Project settings (owner only)
-/app/[projectSlug]/settings/members -> Project members and invites (owner only)
-/app/notifications                 -> Notification center (all projects)
+  /app/projects                    -> Project list (owned + invited projects)
+  /app/notifications               -> Notification center
+  /app/[projectSlug]               -> Project dashboard (overview)
+  /app/[projectSlug]/tasks         -> Task list (Linear-style, primary view)
+  /app/[projectSlug]/board         -> Kanban board view
+  /app/[projectSlug]/timeline      -> Timeline / Gantt-lite view
+  /app/[projectSlug]/deliverables  -> Deliverables checklist
+  /app/[projectSlug]/research      -> Research hub
+  /app/[projectSlug]/schedule      -> Daily schedule view
+  /app/[projectSlug]/settings      -> Project settings (owner only)
+  /app/[projectSlug]/settings/members -> Project members and invites (owner only)
 ```
 
 ---
 
 ## Page-by-Page Specifications
 
-### 1. Landing Page ( / )
-
-Marketing page. NOT behind auth. Own visual design (not the emerald theme). Sells ProductBrainBox to product designers.
-
-**Sections:**
-- Hero: "Your entire design project. One workspace." + subheadline about 360 approach + CTA + dark app screenshot
-- Problem: "You plan in Notion, track in spreadsheets, store research in random docs, and lose half your deliverables. ProductBrainBox puts your entire design project in one place."
-- Feature grid (6 features with HugeIcons): Sprint Planning, Deliverables Tracking, Research Hub, Daily Schedule, Timeline View, Design Handoff
-- App screenshot walkthrough showing tasks, board, deliverables views
-- "Built for designers who ship" — callout about being made by a product designer, for product designers
-- Pricing placeholder (Free, Pro)
-- Footer: productbrainbox.ai links
-
-**Tone:** Direct, sharp, confident. Written by a designer for designers. No corporate speak. No "leverage" or "empower" or "streamline." Say what it does plainly.
-
-### 2. App Shell ( /app )
+### 1. App Shell ( /app )
 
 Linear-inspired layout using shadcn Sidebar component:
 
@@ -467,7 +629,7 @@ Linear-inspired layout using shadcn Sidebar component:
 
 - **Command Palette** (Cmd+K): Search tasks, deliverables, projects. Quick actions: create task, change status, switch view, switch project. Uses shadcn Command component.
 
-### 3. Project Dashboard ( /app/[projectSlug] )
+### 2. Project Dashboard ( /app/[projectSlug] )
 
 Overview showing project health at a glance.
 
@@ -476,10 +638,10 @@ Overview showing project health at a glance.
 - Phase progress cards: each phase as a card showing completion (e.g. "Research & Audit: 4/4 done")
 - Stats row: total tasks, completed, hours estimated vs actual, deliverables completed
 - Recent activity feed (last 10 actions)
-- Upcoming tasks (next 3 days)
+- Upcoming deliverables
 - Quick actions: "Add Task", "View Board", "Export Report"
 
-### 4. Tasks View ( /app/[projectSlug]/tasks )
+### 3. Tasks View ( /app/[projectSlug]/tasks )
 
 Primary view. Linear-style issue list.
 
@@ -508,7 +670,7 @@ Primary view. Linear-style issue list.
   - Collaborators and owners can comment. Viewers cannot.
   - Comment count shown on task row in list/board views
 
-### 5. Board View ( /app/[projectSlug]/board )
+### 4. Board View ( /app/[projectSlug]/board )
 
 Kanban grouped by status.
 
@@ -518,7 +680,7 @@ Kanban grouped by status.
 - Column count headers, "+ Add task" at bottom
 - Same filter bar as task list
 
-### 6. Timeline View ( /app/[projectSlug]/timeline )
+### 5. Timeline View ( /app/[projectSlug]/timeline )
 
 Gantt-lite horizontal timeline.
 
@@ -528,7 +690,7 @@ Gantt-lite horizontal timeline.
 - Today marker, phase labels on left
 - Simple — not a full Gantt. A visual schedule.
 
-### 7. Deliverables View ( /app/[projectSlug]/deliverables )
+### 6. Deliverables View ( /app/[projectSlug]/deliverables )
 
 Checklist of all project outputs.
 
@@ -539,7 +701,7 @@ Checklist of all project outputs.
 - Export as markdown
 - Collaborators can check off and add links to deliverables assigned to them. Cannot modify unassigned deliverables.
 
-### 8. Research Hub ( /app/[projectSlug]/research )
+### 7. Research Hub ( /app/[projectSlug]/research )
 
 Central research workspace.
 
@@ -550,7 +712,7 @@ Central research workspace.
 - **References**: Bookmark list. Category tag, name, URL, description. Sortable/filterable.
 - **Notes**: Markdown notepad for freeform research.
 
-### 9. Daily Schedule ( /app/[projectSlug]/schedule )
+### 8. Daily Schedule ( /app/[projectSlug]/schedule )
 
 Day-by-day sprint view.
 
@@ -565,7 +727,11 @@ Day-by-day sprint view.
 
 ## Preloaded Seed Data
 
-Ship with a complete "AutoCrew" project demonstrating all features. All 52 tasks, 50 deliverables, 14 phases, 14 daily schedule entries, 41 research items. Full seed data is defined in the `convex/seed.ts` file (provided separately).
+Ship with a complete "AutoCrew" project demonstrating all features. All 52 tasks, 50 deliverables, 14 phases, 14 daily schedule entries, 41 research items. Full seed data is defined in the `convex/seed.ts` file.
+
+Run: `npx convex run seed:seedDatabase`
+
+The first user to sign up is auto-linked to the AutoCrew project as owner (via auth callback in `convex/auth.ts`).
 
 ---
 
@@ -617,6 +783,7 @@ Ship with a complete "AutoCrew" project demonstrating all features. All 52 tasks
 - Log all state changes (include userName and avatar on each entry)
 - Show on dashboard and task detail
 - Timestamp + action + who did it
+- Email notifications to project members via Resend (scheduled via `activity_helpers.ts`)
 
 ### 9. Project Collaboration
 
@@ -637,75 +804,40 @@ Ship with a complete "AutoCrew" project demonstrating all features. All 52 tasks
 | View comments | Yes | Yes | Yes |
 | View activity feed | Yes | Yes | Yes |
 
-**Invite Flow (v1 — link-based, no email sending):**
+**Invite Flow:**
 
 1. Owner opens Project Settings > Members
 2. Clicks "Invite Member", enters email, selects role (collaborator or viewer)
-3. System creates a `projectMembers` record with status "pending" and a unique `inviteToken`
-4. Owner copies the invite link: `productbrainbox.ai/invite/[inviteToken]`
-5. Owner shares the link directly (Slack, email, etc.)
-6. Recipient clicks link. If they have an account, they sign in and get added. If no account, they sign up first, then get added.
-7. Project appears in their project list with a role badge (Collaborator/Viewer)
-
-**Invite Link Page ( /invite/[inviteToken] ):**
-- Shows project name, who invited you, your role
-- "Accept Invite" button (requires auth — redirect to login/signup if not authenticated)
-- "Decline" link
-- If token is invalid or expired, show error state
-
-**Project Settings > Members Page ( /app/[projectSlug]/settings/members ):**
-- Owner only. Collaborators and viewers cannot access this page.
-- List of all members: avatar, name, email, role badge, status (pending/accepted)
-- "Invite Member" button opens dialog: email input + role selector (collaborator/viewer)
-- Copy invite link button next to pending invites
-- Remove member button (with confirmation dialog)
-- Change role dropdown (collaborator <> viewer)
-- Owner cannot remove themselves
+3. System creates a `projectMembers` record with status "pending" and unique `inviteToken`
+4. Email invitation sent via Resend (with invite link)
+5. Owner can also copy the invite link: `productbrainbox.ai/invite/[inviteToken]`
+6. Recipient clicks link. If they have an account, they sign in and get added. If no account, they sign up first, then get added (auto-linked via auth callback matching email).
 
 **Authorization (Convex backend):**
 
-Create `convex/lib/permissions.ts` with a shared `checkAccess` function:
+`convex/lib/permissions.ts` exports:
+- `checkAccess(ctx, projectId, subjectOrUserId, minimumRole)` — server-side permission check
+- `extractUserId(subject)` — splits `identity.subject` on `|` to get userId
 
-```typescript
-async function checkAccess(
-  ctx: QueryCtx | MutationCtx,
-  projectId: Id<"projects">,
-  userId: string,
-  minimumRole: "viewer" | "collaborator" | "owner"
-): Promise<{ role: string; memberId: Id<"projectMembers"> }>
-```
-
-Call this at the top of every Convex query and mutation that touches project data. If the user lacks the required role, throw an error. The frontend hides UI elements the user can't use (no edit buttons for viewers, no settings link for collaborators), but the real enforcement is always server-side in Convex.
+Call `checkAccess` at the top of every Convex query/mutation that touches project data. The frontend hides UI elements users can't use, but enforcement is always server-side.
 
 Role hierarchy: owner > collaborator > viewer. A check for "collaborator" also passes for "owner".
 
 **Comments System:**
-
 - Flat list (not threaded). Newest at bottom. Like Linear.
-- Markdown support: bold, italic, code, links. Use a simple markdown renderer.
-- @mentions: type `@` in comment input to trigger a dropdown of project members. Selecting inserts `@[Name](userId)` into the body text. Render as styled emerald-tinted chips.
+- Markdown support via react-markdown + remark-gfm
+- @mentions store `@[Name](userId)` in body text. Render as styled emerald chips.
 - Authors can edit and delete their own comments.
 - Creating a comment with @mentions triggers notification creation in the same Convex mutation.
-- Comments appear on: task detail slide-over (primary), deliverable detail (if you add one later).
-- Comment count badge shown on task rows in list and board views.
 
 **In-App Notifications:**
-
-- Bell icon in the top bar with unread count badge (emerald dot)
-- Click opens a dropdown panel with recent notifications
-- Each notification: icon, title, body preview, timestamp, unread indicator
-- Click a notification to navigate to the relevant task/deliverable
-- "Mark all as read" button at top of dropdown
-- `/app/notifications` page for full notification history
-
-**Notification triggers (created server-side in Convex mutations):**
-- Someone @mentions you in a comment
-- A new comment is posted on a task you previously commented on
-- A deliverable assigned to you changes status
-- You receive a project invite
+- Bell icon in top bar with unread count badge
+- Click opens dropdown panel with recent notifications
+- Click notification to navigate to relevant task/deliverable
+- "Mark all as read" button
+- `/app/notifications` page for full history
 
 **What NOT to build for collaboration in v1:**
-- No email notifications (in-app only)
 - No real-time presence indicators (who's online)
 - No threaded/nested comments
 - No reactions on comments
@@ -714,102 +846,194 @@ Role hierarchy: owner > collaborator > viewer. A check for "collaborator" also p
 
 ---
 
-## Component Architecture
+## Component Architecture (actual implementation)
 
 ```
 components/
-  layout/
-    AppShell.tsx          -- Main authenticated layout with sidebar
-    Sidebar.tsx           -- Collapsible navigation (shadcn Sidebar)
-    TopBar.tsx            -- Breadcrumbs, view toggles, actions, notification bell, member avatars
-    CommandPalette.tsx    -- Cmd+K search and actions (shadcn Command)
+  app/                            # App shell
+    app-header.tsx                -- Top bar with breadcrumbs, actions, notifications
+    app-sidebar.tsx               -- Collapsible sidebar navigation (shadcn Sidebar)
+    command-palette.tsx           -- Cmd+K search and actions (shadcn Command)
+    project-actions.tsx           -- Project-level action buttons
+    project-switcher.tsx          -- Project dropdown switcher
+    user-menu.tsx                 -- User avatar dropdown (signout, settings)
+    view-switcher.tsx             -- List/Board/Timeline toggle
 
-  tasks/
-    TaskList.tsx          -- Grouped list view (shadcn Table)
-    TaskRow.tsx           -- Single row with inline editing + comment count badge
-    TaskDetail.tsx        -- Slide-over detail panel (shadcn Sheet)
-    TaskBoard.tsx         -- Kanban board
-    TaskBoardColumn.tsx   -- Single kanban column
-    TaskBoardCard.tsx     -- Kanban card (shadcn Card) + comment count badge
-    TaskTimeline.tsx      -- Horizontal timeline view
-    TaskTimelineBar.tsx   -- Single task bar
-    TaskFilters.tsx       -- Filter/sort controls (shadcn Select, DropdownMenu)
-    TaskCreateDialog.tsx  -- New task (shadcn Dialog)
+  board/                          # Kanban board view
+    board-card.tsx                -- Kanban card
+    board-column.tsx              -- Single status column
+    board-view.tsx                -- Full board layout
 
-  comments/
-    CommentList.tsx       -- Flat list of comments for a task/deliverable
-    CommentItem.tsx       -- Single comment (avatar, name, timestamp, body, edit/delete)
-    CommentInput.tsx      -- Markdown input with @mention dropdown
-    MentionDropdown.tsx   -- @mention autocomplete (project members)
+  collaboration/                  # Invites + members
+    invite-accept-page.tsx        -- /invite/[token] accept/decline
+    invite-dialog.tsx             -- Invite member dialog
+    member-list.tsx               -- List of project members
+    member-row.tsx                -- Single member row
 
-  collaboration/
-    InviteDialog.tsx      -- Invite member dialog (email + role selector)
-    MemberList.tsx        -- List of project members with role badges
-    MemberRow.tsx         -- Single member row (avatar, name, role, actions)
-    InviteAcceptPage.tsx  -- /invite/[token] accept/decline page
-    AvatarStack.tsx       -- Overlapping member avatars for top bar
-    RoleBadge.tsx         -- Owner/Collaborator/Viewer badge
+  comments/                       # Comments system
+    comment-input.tsx             -- Markdown input with @mention
+    comment-item.tsx              -- Single comment
+    comment-list.tsx              -- Flat comment list
+    mention-dropdown.tsx          -- @mention autocomplete
 
-  notifications/
-    NotificationBell.tsx  -- Bell icon with unread count badge
-    NotificationDropdown.tsx -- Dropdown panel of recent notifications
-    NotificationItem.tsx  -- Single notification row
-    NotificationCenter.tsx -- Full /app/notifications page
+  dashboard/                      # Project dashboard widgets
+    dashboard-stats.tsx           -- KPI stat cards
+    phase-progress.tsx            -- Phase completion cards
+    recent-activity.tsx           -- Activity feed
+    upcoming-deliverables.tsx     -- Upcoming deliverables
 
-  deliverables/
-    DeliverableList.tsx   -- Grouped checklist
-    DeliverableRow.tsx    -- Single deliverable with checkbox, assignee avatar (shadcn Checkbox)
-    DeliverableProgress.tsx -- Category progress bars
+  deliverables/                   # Deliverables tracking
+    deliverable-filters.tsx       -- Filter controls
+    deliverable-list.tsx          -- Grouped checklist
+    deliverable-row.tsx           -- Single deliverable row
 
-  research/
-    CompetitorCard.tsx    -- Competitor analysis card
-    PersonaCard.tsx       -- Persona builder card
-    HeuristicTable.tsx    -- Heuristic evaluation table
-    ReferenceList.tsx     -- Bookmark-style reference list
-    ResearchNotes.tsx     -- Markdown notepad
+  notifications/                  # Notification system
+    notification-bell.tsx         -- Bell icon with badge
+    notification-dropdown.tsx     -- Notification panel
+    notification-item.tsx         -- Single notification
 
-  project/
-    CreateProjectDialog.tsx   -- Main create dialog with quick/full modes
-    ProjectTypeSelector.tsx   -- Grid of project type cards
-    FocusAreaChips.tsx        -- Multi-select chip picker for focus areas
-    ModelSelector.tsx         -- AI model dropdown (Claude/OpenAI)
-    GenerationProgress.tsx    -- Real-time progress indicator during AI generation
-    RegenerateButton.tsx      -- Context-aware regenerate with confirmation dialog
+  projects/                       # Project creation/management
+    create-project-dialog.tsx     -- Create dialog with AI generation options
+    description-enhancer.tsx      -- AI description enhancement
+    generation-progress.tsx       -- Real-time AI generation progress
+    project-card.tsx              -- Project card for list view
 
-  schedule/
-    DayCard.tsx           -- Single day schedule card
-    ScheduleTimeline.tsx  -- Full schedule view
+  providers/                      # React context providers
+    convex-provider.tsx           -- ConvexProvider + ConvexAuthProvider
+    theme-provider.tsx            -- next-themes ThemeProvider
 
-  dashboard/
-    ProjectStats.tsx      -- KPI stat cards
-    PhaseProgress.tsx     -- Phase completion cards
-    ActivityFeed.tsx      -- Recent activity list (with author names + avatars)
-    UpcomingTasks.tsx     -- Next tasks due
+  research/                       # Research hub
+    competitor-card.tsx           -- Competitor analysis card
+    create-research-dialog.tsx    -- Create research item dialog
+    heuristic-card.tsx            -- Heuristic evaluation card
+    persona-card.tsx              -- Persona card
+    reference-card.tsx            -- Reference bookmark card
+    research-tabs.tsx             -- Tab navigation for research categories
 
-  shared/
-    StatusBadge.tsx       -- Status indicator (shadcn Badge)
-    PriorityIcon.tsx      -- Priority indicator (HugeIcons)
-    PhaseTag.tsx          -- Phase color tag (shadcn Badge)
-    InlineEdit.tsx        -- Click-to-edit text field
-    EmptyState.tsx        -- Empty state with CTA
-    ProgressBar.tsx       -- Thin progress bar
-    KeyboardShortcut.tsx  -- Shortcut hint badge
-    UserAvatar.tsx        -- Consistent avatar component (image with fallback initials)
+  schedule/                       # Daily schedule
+    day-card.tsx                  -- Single day card
+    schedule-timeline.tsx         -- Full schedule view
+
+  tasks/                          # Task management (11 components)
+    create-task-dialog.tsx        -- New task dialog
+    task-detail-description.tsx   -- Task description section
+    task-detail-fields.tsx        -- Task metadata fields
+    task-detail-header.tsx        -- Task detail header
+    task-detail-notes.tsx         -- Task notes section
+    task-detail-panel.tsx         -- Slide-over detail panel (shadcn Sheet)
+    task-filters.tsx              -- Filter/sort controls
+    task-group-header.tsx         -- Group header (phase/status/priority)
+    task-list-header.tsx          -- List column headers
+    task-list.tsx                 -- Full list view
+    task-row.tsx                  -- Single task row
+
+  timeline/                       # Timeline view
+    timeline-bar.tsx              -- Single task bar
+    timeline-grid.tsx             -- Grid layout
+    timeline-view.tsx             -- Full timeline
+
+  shared/                         # Reusable shared components (14)
+    avatar-stack.tsx              -- Overlapping member avatars
+    deliverable-status-badge.tsx  -- Deliverable status badge
+    empty-state.tsx               -- Empty state with CTA
+    error-boundary.tsx            -- Error boundary wrapper
+    page-skeleton.tsx             -- Full page skeleton loader
+    phase-tag.tsx                 -- Phase color tag
+    priority-icon.tsx             -- Priority indicator (HugeIcons)
+    priority-select.tsx           -- Priority dropdown
+    role-badge.tsx                -- Owner/Collaborator/Viewer badge
+    status-badge.tsx              -- Task status badge
+    status-select.tsx             -- Status dropdown
+    task-card-skeleton.tsx        -- Task card skeleton (for board)
+    task-row-skeleton.tsx         -- Task row skeleton (for list)
+    user-avatar.tsx               -- Avatar with fallback initials
+
+  ui/                             # shadcn/ui components (33)
+    (auto-managed by shadcn CLI)
 ```
 
 ---
 
-## Authentication (Better Auth)
+## Hooks (actual implementation)
 
-- Email + password registration
-- Google OAuth
-- Magic link (optional)
-- Session management
-- Protected routes (all /app/* require auth)
-- User profile: name, email, avatar
-- Store userId on all records for data ownership
-- Invite token handling: `/invite/[token]` route checks auth state, redirects to login/signup if needed, then processes the invite acceptance
-- After signup via invite link, auto-accept the pending invite and redirect to the project
+```
+hooks/
+  use-auth.ts                -- Auth state (isLoading, isAuthenticated, signIn, signOut)
+  use-comment-count.ts       -- Comment count for tasks/deliverables
+  use-current-user.ts        -- Current user data from Convex
+  use-generation-status.ts   -- AI generation status polling
+  use-keyboard-shortcuts.ts  -- Global keyboard shortcut handler
+  use-mobile.ts              -- Mobile viewport detection
+  use-permissions.ts         -- User permissions for current project
+  use-project.ts             -- Project data fetching
+  use-task-selection.ts      -- Multi-select task state
+  use-view-mode.ts           -- View mode state (list/board/timeline)
+```
+
+---
+
+## Convex Backend (actual implementation)
+
+### Core Files
+
+```
+convex/
+  schema.ts                  -- Full schema definition (12 tables)
+  auth.ts                    -- @convex-dev/auth setup with callbacks
+  auth.config.ts             -- Auth provider configuration
+  http.ts                    -- HTTP router (auth routes)
+  seed.ts                    -- AutoCrew seed data (action)
+
+  # Table files (one per table)
+  projects.ts                -- CRUD + generation status
+  tasks.ts                   -- CRUD + status updates
+  phases.ts                  -- CRUD
+  deliverables.ts            -- CRUD + status updates
+  research.ts                -- CRUD
+  dailySchedule.ts           -- CRUD
+  activity.ts                -- Read queries (writes via activity_helpers)
+  comments.ts                -- CRUD + @mention notifications
+  projectMembers.ts          -- Invite, accept, decline, remove, updateRole
+  notifications.ts           -- CRUD + unread count + mark as read
+  users.ts                   -- getCurrentUser
+  emailPreferences.ts        -- Get/update email prefs
+  emails.ts                  -- Node action: send emails via Resend
+  emailNotifications.ts      -- Email notification handlers
+  admin.ts                   -- Admin utilities
+
+  # Shared libraries
+  lib/
+    permissions.ts           -- checkAccess, extractUserId
+    activity_helpers.ts      -- createActivity helper (used in mutations)
+    email_templates.ts       -- HTML/text email templates
+
+  # AI generation pipeline
+  ai/
+    orchestrator.ts          -- Entry point (internalAction)
+    generateStructure.ts     -- Phase 1 (internalAction)
+    generateTasks.ts         -- Phase 2 (internalAction)
+    generateResearch.ts      -- Phase 3 (internalAction)
+    enhanceDescription.ts    -- Description enhancer (public action)
+    llmClient.ts             -- LLM API client
+    promptBuilder.ts         -- System prompts
+    parseResponse.ts         -- Zod response parsers
+    saveGenerated.ts         -- DB save mutations (internalMutation)
+    queries.ts               -- Internal queries (bypass auth)
+    types.ts                 -- Types + helpers
+```
+
+### Convex Rules
+- Schema in `convex/schema.ts`
+- One file per table
+- `query` for reads, `mutation` for writes, `action` for external calls
+- Every mutation returns the created/updated record ID
+- Index frequently queried fields (projectId, phaseId, status, userId)
+- **Authorization**: Every query/mutation touching project data calls `checkAccess` from `convex/lib/permissions.ts`
+- Role hierarchy: owner > collaborator > viewer
+- Comments and notifications created in same mutation
+- Activity logging via `createActivity` helper from `convex/lib/activity_helpers.ts`
+- AI pipeline uses `internalAction`/`internalMutation` (bypass auth when called from scheduler)
+- `"use node"` directive required at top of files calling external APIs
 
 ---
 
@@ -819,51 +1043,37 @@ components/
 ```
 app/
   (auth)/               # Login, signup
-  invite/[token]/       # Invite acceptance page (public, redirects to auth if needed)
+  invite/[inviteToken]/ # Invite acceptance page (public)
   (app)/                # Authenticated app routes
     layout.tsx          # App shell with sidebar
     notifications/      # Notification center
     [projectSlug]/      # Project-specific pages
       settings/members/ # Project members management (owner only)
 components/             # Reusable components (by domain)
-  comments/             # CommentList, CommentInput, MentionDropdown
-  collaboration/        # InviteDialog, MemberList, AvatarStack, RoleBadge
-  notifications/        # NotificationBell, NotificationDropdown
 convex/                 # Convex backend
-  lib/                  # Shared utilities (permissions.ts)
-lib/                    # Frontend utilities, helpers, constants
+  ai/                   # AI generation pipeline
+  lib/                  # Shared utilities
 hooks/                  # Custom React hooks
-styles/                 # Global styles
+lib/                    # Frontend utilities, helpers, constants
+public/                 # Static assets (SVGs)
 ```
-
-**Note:** No `(marketing)` route group - the marketing site is in a separate repository.
 
 ### Naming
 - Components: PascalCase (`TaskRow.tsx`)
-- Hooks: camelCase with `use` prefix (`useTaskFilters.ts`)
+- Component files: kebab-case (`task-row.tsx`)
+- Hooks: camelCase with `use` prefix, files kebab-case (`use-auth.ts`)
 - Convex functions: camelCase (`tasks.ts` > `getByProject`, `updateStatus`)
 - CSS: Tailwind utilities only. No custom CSS files except globals.
-- Files: kebab-case for non-component files (`seed-data.ts`)
 
 ### Component Rules
 - `"use client"` only when the component needs interactivity
 - Server components as default
 - Extract hooks into `/hooks` when reused across 2+ components
-- Every list component must handle empty state
+- Every list component must handle empty state (use `EmptyState` from `components/shared/`)
 - All interactive elements keyboard accessible
 - Never use `any`. Define interfaces for all props and data.
-- Icons from `hugeicons-react`, not `lucide-react`
-
-### Convex Rules
-- Schema in `convex/schema.ts`
-- One file per table: `convex/tasks.ts`, `convex/projects.ts`, `convex/comments.ts`, etc.
-- `query` for reads, `mutation` for writes, `action` for external calls
-- Every mutation returns the created/updated record ID
-- Seed data in `convex/seed.ts` as an action
-- Index frequently queried fields (projectId, phaseId, status, userId)
-- **Authorization**: Every query and mutation that touches project data must call `checkAccess` from `convex/lib/permissions.ts`. Frontend guards hide UI, but enforcement is always server-side.
-- Role hierarchy: owner > collaborator > viewer. A check for "collaborator" also passes for "owner".
-- Comments and notifications are created in the same mutation (e.g. creating a comment with @mentions also creates notification records in one transaction)
+- Icons from `@hugeicons/react` + `@hugeicons/core-free-icons`, NEVER `lucide-react`
+- Conditional Convex queries: `useQuery(api.x, condition ? args : "skip")`
 
 ### Animation Rules
 - Page transitions: 150ms fade (Framer Motion AnimatePresence)
@@ -871,10 +1081,10 @@ styles/                 # Global styles
 - Hover reveals: 100ms opacity (CSS only)
 - Status changes: 150ms color transition
 - No bounce, spring, or elastic. Linear-crisp.
-- Loading: skeleton screens, never spinners
+- Loading: skeleton screens (use components from `shared/`), never spinners
 
 ### Keyboard Shortcuts
-Implement globally via `useKeyboardShortcuts` hook:
+Implemented via `useKeyboardShortcuts` hook:
 - `Cmd+K` > Command palette
 - `j` / `k` > Navigate up/down
 - `Enter` > Open selected task
@@ -895,7 +1105,7 @@ Implement globally via `useKeyboardShortcuts` hook:
 - **Performance**: Pages load under 200ms. Convex real-time subscriptions, not polling. Optimistic updates on all mutations.
 - **Responsive**: Desktop-first, usable on tablet. Sidebar collapses on smaller screens. Mobile is view-only for v1.
 - **Accessibility**: All elements keyboard accessible. Focus management on modals/slide-overs. ARIA labels on icon buttons. Color never the only indicator.
-- **SEO**: Landing page server-rendered. App pages don't need SEO.
+- **SEO**: App pages don't need SEO (marketing site in separate repo).
 - **Error handling**: Toast notifications via Sonner. Never show raw errors. Graceful fallbacks.
 
 ---
@@ -904,110 +1114,121 @@ Implement globally via `useKeyboardShortcuts` hook:
 
 - No real-time multiplayer editing (simultaneous editing of the same field)
 - No file upload / storage (just URL links)
-- No email notifications (in-app notifications only for v1)
 - No mobile-native features
 - No billing / payments
-- No AI chat / conversational editing of plans (AI generates structured sprint plans only — see AI Sprint Generation doc)
+- No AI chat / conversational editing of plans (AI generates structured sprint plans only)
 - No integrations (no Figma plugin, no Slack, no API)
 - No threaded comments (flat comment list only, like Linear)
 
 ---
 
-## Build Order
+## Build Order (with completion status)
 
-1. **Project setup**: Next.js, Convex, Tailwind, shadcn (Lyra/Emerald), Better Auth, Geist font, HugeIcons
-2. **Auth flow**: Login, signup, session management, protected routes
-3. **Convex schema + seed data**: Define all tables (including projectMembers, comments, notifications, apiKeys), write seed script with AutoCrew data
-4. **App shell**: Sidebar, top bar, routing, dark mode with emerald theme applied
-5. **Task list view**: The core feature. Spend the most time here.
-6. **Task detail panel**: Slide-over with all fields
-7. **Comments on tasks**: Comment list, comment input, @mention dropdown, comment count badges
-8. **Authorization layer**: `checkAccess` utility, add permission checks to all existing Convex functions
-9. **Invite flow**: Project settings > members page, invite dialog, invite link page (/invite/[token])
-10. **Notifications**: Bell icon, dropdown, notification creation on mentions/comments/invites
-11. **AI Sprint Generation — LLM client**: llmClient.ts with Claude and OpenAI support, API key management in Settings
-12. **AI Sprint Generation — Prompt builder + parser**: promptBuilder.ts, parseResponse.ts with validation
-13. **AI Sprint Generation — Phase 1**: generateStructure.ts (phases + daily schedule)
-14. **AI Sprint Generation — Phase 2**: generateTasks.ts (tasks + deliverables)
-15. **AI Sprint Generation — Phase 3**: generateResearch.ts (research brief)
-16. **Create Project dialog**: Form UI with quick/full modes, model selector, generation progress
-17. **Regenerate actions**: Partial regeneration for research, phase tasks, schedule
-18. **Board view**: Kanban with drag-and-drop
-19. **Project dashboard**: Stats, progress, activity feed (with author info)
-20. **Deliverables view**: Checklist with progress + assignee + collaborator permissions
-21. **Schedule view**: Day cards
-22. **Research hub**: All tabs
-23. **Timeline view**: Horizontal bars
-24. **Command palette**: Search + quick actions
-25. **Landing page**: Marketing site (own design, not emerald theme)
-26. **Polish**: Animations, keyboard shortcuts, empty states, error states
+1. [x] **Project setup**: Next.js 16, Convex, Tailwind v4, shadcn (Radix Lyra/Emerald), @convex-dev/auth, Geist font, HugeIcons
+2. [x] **Auth flow**: Login, signup, session management, protected routes (@convex-dev/auth with Password + Google)
+3. [x] **Convex schema + seed data**: All 12 tables defined, seed script with AutoCrew data
+4. [x] **App shell**: Sidebar, top bar, routing, dark mode with emerald theme
+5. [x] **Task list view**: Grouped list with filters, inline editing, keyboard shortcuts
+6. [x] **Task detail panel**: Slide-over with all fields, description, notes
+7. [x] **Comments on tasks**: Comment list, comment input, @mention dropdown
+8. [x] **Authorization layer**: `checkAccess` utility, permission checks in all Convex functions
+9. [x] **Invite flow**: Members page, invite dialog, invite link page, email invites via Resend
+10. [x] **Notifications**: Bell icon, dropdown, notification creation on mentions/comments/invites
+11. [x] **AI Sprint Generation — LLM client**: llmClient.ts with Claude and OpenAI support, env var API keys
+12. [x] **AI Sprint Generation — Prompt builder + parser**: promptBuilder.ts, parseResponse.ts with Zod validation
+13. [x] **AI Sprint Generation — Phase 1**: generateStructure.ts (phases + daily schedule)
+14. [x] **AI Sprint Generation — Phase 2**: generateTasks.ts (tasks + deliverables)
+15. [x] **AI Sprint Generation — Phase 3**: generateResearch.ts (research brief)
+16. [x] **Create Project dialog**: Form UI with AI generation options, description enhancer, generation progress
+17. [ ] **Regenerate actions**: Partial regeneration for research, phase tasks, schedule
+18. [x] **Board view**: Kanban with status columns
+19. [x] **Project dashboard**: Stats, progress, activity feed, upcoming deliverables
+20. [x] **Deliverables view**: Checklist with filters and progress
+21. [x] **Schedule view**: Day cards
+22. [x] **Research hub**: All tabs (competitors, personas, heuristics, references, notes)
+23. [x] **Timeline view**: Horizontal bars
+24. [x] **Command palette**: Search + quick actions
+25. [ ] **Landing page**: In separate repository
+26. [ ] **Polish**: Drag-and-drop reordering, bulk operations, markdown export, template save/load
 
 ---
 
 ## Quality Checklist
 
-- [ ] Data loads from Convex (no hardcoded mocks)
-- [ ] Mutations use optimistic updates
-- [ ] Empty state handled
-- [ ] Error state handled (Sonner toast)
-- [ ] Keyboard navigation works
-- [ ] Dark mode uses exact OKLCH emerald/gray variables
-- [ ] Light mode uses exact OKLCH light variables
-- [ ] Icons from HugeIcons, not Lucide
-- [ ] Font is Geist, not Inter
-- [ ] No TypeScript errors
-- [ ] No `any` types
-- [ ] Mobile doesn't break
-- [ ] shadcn components use Lyra style
-- [ ] All Convex functions that touch project data call `checkAccess`
-- [ ] Collaborators cannot edit tasks/phases/settings (server-side enforced)
-- [ ] Viewers cannot comment or edit anything (server-side enforced)
-- [ ] UI hides actions the current user's role cannot perform
+- [x] Data loads from Convex (no hardcoded mocks)
+- [ ] Mutations use optimistic updates (partially done)
+- [x] Empty state handled
+- [x] Error state handled (Sonner toast)
+- [x] Keyboard navigation works
+- [x] Dark mode uses exact OKLCH emerald/gray variables
+- [x] Light mode uses exact OKLCH light variables
+- [x] Icons from HugeIcons, not Lucide
+- [x] Font is Geist, not Inter
+- [ ] No TypeScript errors (some `as any` casts in auth callbacks)
+- [ ] No `any` types (some exist in auth and activity helpers)
+- [ ] Mobile doesn't break (needs testing)
+- [x] shadcn components use Radix Lyra style
+- [x] All Convex functions that touch project data call `checkAccess`
+- [ ] Collaborators cannot edit tasks/phases/settings (needs full testing)
+- [ ] Viewers cannot comment or edit anything (needs full testing)
+- [x] UI hides actions the current user's role cannot perform
 
 ## Things to Avoid
 
-- No `console.log` in production code
+- No `console.log` in production code (use `console.error`/`console.warn` only for error handling)
 - No inline styles. Tailwind only.
 - No `useEffect` for data fetching (use Convex `useQuery`)
-- No REST API routes. Convex only.
+- No REST API routes. Convex only (except email sending via Resend in Node actions).
 - No localStorage for app state. Convex is truth.
 - No placeholder text. Use real seed data copy.
-- No loading spinners. Skeleton screens only.
-- No default shadcn styling. Lyra + Emerald only.
-- No Lucide icons. HugeIcons only.
-- No Inter font. Geist only.
-- No manual color values. CSS variables only.
+- No loading spinners. Skeleton screens only (components in `shared/`).
+- No default shadcn styling. Radix Lyra + Emerald only.
+- No Lucide icons. HugeIcons only (`@hugeicons/react` + `@hugeicons/core-free-icons`).
+- No Inter font. Geist only (via `next/font/google`).
+- No manual color values. CSS variables only (bg-primary, text-muted-foreground, etc.).
 - No scope creep. Build what's in the prompt.
 - No frontend-only permission checks. All authorization goes through `checkAccess` in Convex.
 - No threaded comments. Flat list only.
-- No email sending for invites. Link-based sharing only for v1.
+- No Better Auth imports. Auth is `@convex-dev/auth`.
+- No `geist` npm package. Font loaded via `next/font/google`.
+- No `apiKeys` table. AI API keys are Convex env vars.
 
-## Seed Data
+---
 
-`convex/seed.ts` should:
-1. Check if data exists (idempotent)
-2. Create the AutoCrew project
-3. Create 14 phases
-4. Create 52 tasks with correct phase references
-5. Create 50 deliverables
-6. Create 14 daily schedule entries
-7. Create research entries (6 competitors, 10 heuristics, 3 personas, 22 references)
+## Environment Variables
 
-Run: `npx convex run seed:seedDatabase`
+### Convex Environment Variables (set via Convex dashboard)
+```
+ANTHROPIC_API_KEY        # Claude API key for AI generation
+OPENAI_API_KEY           # OpenAI API key for AI generation
+RESEND_API_KEY           # Resend API key for transactional emails
+AUTH_GOOGLE_ID           # Google OAuth client ID
+AUTH_GOOGLE_SECRET       # Google OAuth client secret
+```
+
+### Next.js Environment Variables (.env.local)
+```
+NEXT_PUBLIC_CONVEX_URL   # Convex deployment URL
+```
 
 ---
 
 ## Final Notes for Claude Code
 
-- Read the CLAUDE.md file in the project root before starting any work. It contains code conventions, quality checklists, and things to avoid.
+- Read this CLAUDE.md file in the project root before starting any work. It contains code conventions, quality checklists, and things to avoid.
 - The app name is **ProductBrainBox**. Use this in all UI text, meta tags, page titles, and branding. The domain is **productbrainbox.ai**.
 - Prioritize working software over perfect code. Ship each feature end-to-end before moving to the next.
-- Use shadcn Lyra components with the emerald theme. Do not use default shadcn styling. Do not use New York style.
-- Use HugeIcons for all icons. Do not use Lucide.
-- Use Geist font. Do not use Inter.
+- Use shadcn Radix Lyra components with the emerald theme. Do not use default shadcn styling. Do not use New York style.
+- Use HugeIcons (`@hugeicons/react` + `@hugeicons/core-free-icons`) for all icons. Do not use Lucide.
+- Use Geist font via `next/font/google`. Do not use Inter. Do not install the `geist` npm package.
+- Auth is `@convex-dev/auth` with Password + Google. Not Better Auth.
+- userId is extracted from `identity.subject` via `extractUserId()` which splits on `|`.
 - Every Convex mutation should use optimistic updates.
 - Every Convex query and mutation that touches project data must call `checkAccess` to verify the user's role. Frontend guards (hiding buttons) are for UX, not security. Enforcement is server-side.
 - Use Framer Motion sparingly — page transitions, slide-overs, subtle hovers only. No bouncy animations.
-- Seed data is in `convex/seed.ts`. Run with `npx convex run seed:seedDatabase`. It's idempotent.
-- The marketing landing page has its own design. Do not apply the emerald theme to it.
-- Comments are flat (not threaded). @mentions store userId references. Notification creation happens inside the same Convex mutation as the comment creation.
+- Seed data is in `convex/seed.ts`. Run with `npx convex run seed:seedDatabase`. It's idempotent. First signup auto-links to AutoCrew project.
+- The marketing landing page is in a separate repository. The root `/` route redirects to `/login`.
+- Comments are flat (not threaded). @mentions store userId references as `@[Name](userId)`. Notification creation happens inside the same Convex mutation as the comment creation.
+- AI API keys are Convex env vars (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`), not per-user.
+- AI generation uses `"use node"` directive, `internalAction`/`internalMutation`, and `ctx.scheduler.runAfter` chaining.
+- Activity logging uses `createActivity` from `convex/lib/activity_helpers.ts`, which also schedules email notifications.

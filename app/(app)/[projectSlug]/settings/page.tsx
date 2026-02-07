@@ -12,6 +12,7 @@ import {
   Delete01Icon,
   Alert02Icon,
   Mail01Icon,
+  ArtificialIntelligence01Icon,
 } from "@hugeicons/core-free-icons";
 import Link from "next/link";
 import { useProject } from "@/hooks/use-project";
@@ -63,6 +64,8 @@ export default function SettingsPage() {
     api.emailPreferences.get,
     project ? { projectId: project._id } : "skip"
   );
+
+  const subscription = useQuery(api.subscriptions.getForCurrentUser);
 
   const [projectName, setProjectName] = useState<string | null>(null);
   const [projectDescription, setProjectDescription] = useState<string | null>(
@@ -328,6 +331,85 @@ export default function SettingsPage() {
               }}
             />
           </div>
+        </CardContent>
+      </Card>
+
+      {/* AI Generation & Usage */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-2">
+            <HugeiconsIcon
+              icon={ArtificialIntelligence01Icon}
+              strokeWidth={2}
+              className="size-4 text-muted-foreground"
+            />
+            <CardTitle>AI Generation</CardTitle>
+          </div>
+          <CardDescription>
+            Your plan and usage for this billing period.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {/* Plan */}
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium">Current Plan</p>
+              <p className="text-xs capitalize text-muted-foreground">
+                {subscription?.plan ?? "Free"}
+              </p>
+            </div>
+            <span className="rounded-full border px-2 py-0.5 text-xs font-medium capitalize text-muted-foreground">
+              {subscription?.plan ?? "Free"}
+            </span>
+          </div>
+
+          {/* Usage bar */}
+          <div className="space-y-1.5">
+            <div className="flex justify-between text-xs text-muted-foreground">
+              <span>Generations used</span>
+              <span>
+                {subscription?.generationsUsed ?? 0} /{" "}
+                {subscription?.generationsLimit ?? 2}
+              </span>
+            </div>
+            <div className="h-2 overflow-hidden rounded-full bg-muted">
+              <div
+                className="h-full rounded-full bg-primary transition-all"
+                style={{
+                  width: (() => {
+                    const used = subscription?.generationsUsed ?? 0;
+                    const rawLimit = subscription?.generationsLimit ?? 2;
+                    const safeLimit = rawLimit <= 0 ? 1 : rawLimit;
+                    return `${Math.min(100, (used / safeLimit) * 100)}%`;
+                  })(),
+                }}
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {Math.max(
+                0,
+                (subscription?.generationsLimit ?? 2) -
+                  (subscription?.generationsUsed ?? 0)
+              )}{" "}
+              remaining this month
+            </p>
+          </div>
+
+          {/* Quality tier for this project */}
+          {(project.qualityTier || project.aiModel) && (
+            <div className="flex items-center justify-between border-t pt-3">
+              <p className="text-sm text-muted-foreground">
+                Quality tier used
+              </p>
+              <span className="text-sm font-medium capitalize">
+                {project.qualityTier ??
+                  (project.aiModel === "claude-haiku" ||
+                  project.aiModel === "gpt-4o-mini"
+                    ? "Standard"
+                    : "Premium")}
+              </span>
+            </div>
+          )}
         </CardContent>
       </Card>
 

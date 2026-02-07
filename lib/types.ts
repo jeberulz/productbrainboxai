@@ -43,6 +43,70 @@ export type InviteStatus = "pending" | "accepted" | "declined";
 /** Project status. Matches `projects.status` in the Convex schema. */
 export type ProjectStatus = "active" | "completed" | "archived";
 
+/** AI generation status. Matches `projects.generationStatus`. */
+export type GenerationStatus =
+  | "idle"
+  | "generating_structure"
+  | "generating_tasks"
+  | "generating_research"
+  | "complete"
+  | "error"
+  | "cancelled";
+
+/** AI model options for sprint plan generation (internal — not exposed in UI). */
+export type AIModel =
+  | "claude-sonnet-4"
+  | "claude-haiku"
+  | "gpt-4o"
+  | "gpt-4o-mini";
+
+/** User-facing quality tier for AI generation. */
+export type QualityTier = "standard" | "premium";
+
+/** Subscription plan levels. */
+export type SubscriptionPlan = "free" | "pro" | "team";
+
+export interface QualityTierConfig {
+  value: QualityTier;
+  label: string;
+  description: string;
+  badge: string;
+}
+
+export const QUALITY_TIERS: QualityTierConfig[] = [
+  {
+    value: "standard",
+    label: "Standard",
+    description: "Fast generation, good quality",
+    badge: "Claude Haiku",
+  },
+  {
+    value: "premium",
+    label: "Premium",
+    description: "Best quality, detailed output",
+    badge: "Claude Sonnet 4",
+  },
+];
+
+/** Wave generation tracking for the tasks phase. */
+export interface GenerationPhaseTasks {
+  status: string;
+  error?: string;
+  totalPhases?: number;
+  completedPhases?: number;
+  currentPhaseName?: string;
+  currentPhaseIndex?: number;
+  totalTasksGenerated?: number;
+  totalDeliverablesGenerated?: number;
+}
+
+/** Per-phase generation status tracking. */
+export interface GenerationPhases {
+  structure: { status: string; error?: string };
+  tasks: GenerationPhaseTasks;
+  research: { status: string; error?: string };
+}
+
 /** Notification types. Matches `notifications.type` in the Convex schema. */
 export type NotificationType =
   | "mention"
@@ -77,6 +141,19 @@ export interface Project {
   userId: string;
   createdAt: number;
   updatedAt: number;
+  // AI generation fields (optional for backward compat)
+  aiModel?: AIModel;
+  qualityTier?: QualityTier;
+  generationStatus?: GenerationStatus;
+  generationError?: string;
+  generationPhases?: GenerationPhases;
+  generationCompletedAt?: number;
+  projectType?: string;
+  focusAreas?: string[];
+  targetAudience?: string;
+  knownCompetitors?: string;
+  includeResearch?: boolean;
+  sprintDuration?: number;
 }
 
 export interface Phase {
@@ -139,6 +216,7 @@ export interface Research {
   score?: number;
   tags: string[];
   order: number;
+  notes?: string;
 }
 
 export interface DailySchedule {

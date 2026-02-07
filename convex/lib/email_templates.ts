@@ -33,6 +33,7 @@ const baseStyles = `
   .badge-collaborator { background: #dbeafe; color: #1d4ed8; }
   .badge-viewer { background: #f3e8ff; color: #7c3aed; }
   .badge-owner { background: #dcfce7; color: #15803d; }
+  .chip { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 12px; font-weight: 500; background: #dcfce7; color: #15803d; margin: 2px 4px 2px 0; }
 `;
 
 function layout(body: string): string {
@@ -218,5 +219,199 @@ export function activityEmailText(params: ActivityEmailParams): string {
   }
 
   lines.push("", `View project: ${projectLink}`, "", "— ProductBrainBox");
+  return lines.join("\n");
+}
+
+// ── Project Created Email ─────────────────────────────────────────
+
+export interface ProjectCreatedEmailParams {
+  creatorName: string;
+  projectName: string;
+  projectDescription: string;
+  projectType: string | null;
+  focusAreas: string[];
+  sprintDuration: number;
+  startDate: string;
+  endDate: string;
+  isAiGenerated: boolean;
+  aiModelLabel: string | null;
+  projectLink: string;
+  inviteLink: string;
+}
+
+function formatEmailDate(isoString: string): string {
+  const normalized =
+    isoString.includes("T") ? isoString : `${isoString}T00:00:00Z`;
+  const date = new Date(normalized);
+  if (Number.isNaN(date.getTime())) {
+    return isoString;
+  }
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+export function projectCreatedEmailHtml(params: ProjectCreatedEmailParams): string {
+  const {
+    creatorName,
+    projectName,
+    projectDescription,
+    projectType,
+    focusAreas,
+    sprintDuration,
+    startDate,
+    endDate,
+    isAiGenerated,
+    aiModelLabel,
+    projectLink,
+    inviteLink,
+  } = params;
+
+  const heading = isAiGenerated
+    ? "Your project is being built"
+    : "Your project is ready";
+
+  const truncatedDesc =
+    projectDescription.length > 200
+      ? projectDescription.slice(0, 200) + "..."
+      : projectDescription;
+
+  const descriptionParagraph = projectDescription
+    ? `<p style="font-size:13px;color:#71717a;margin:0 0 16px;">${truncatedDesc}</p>`
+    : "";
+
+  const typeRow = projectType
+    ? `<tr>
+        <td style="color:#71717a;padding:4px 0;">Type</td>
+        <td style="color:#09090b;font-weight:500;text-align:right;padding:4px 0;">${projectType}</td>
+      </tr>`
+    : "";
+
+  const aiRow = isAiGenerated
+    ? `<tr>
+        <td style="color:#71717a;padding:4px 0;">AI Plan</td>
+        <td style="text-align:right;padding:4px 0;">
+          <span style="color:#10b981;font-weight:500;">&#9679; Generating${aiModelLabel ? ` with ${aiModelLabel}` : ""}...</span>
+        </td>
+      </tr>`
+    : "";
+
+  const chipsHtml =
+    focusAreas.length > 0
+      ? `<div style="margin-bottom:24px;">
+          <p style="font-size:13px;color:#71717a;margin:0 0 8px;">Focus areas</p>
+          <div>${focusAreas.map((a) => `<span class="chip">${a}</span>`).join("")}</div>
+        </div>`
+      : "";
+
+  const aiExplanation = isAiGenerated
+    ? `<p style="font-size:13px;color:#71717a;">
+        Your sprint plan is generating now. Phases, tasks, deliverables, and a daily schedule will appear as they're created.
+      </p>`
+    : "";
+
+  return layout(`
+    <div class="card">
+      <div class="header">
+        <div class="logo">ProductBrainBox</div>
+      </div>
+      <div class="content">
+        <h1>${heading}</h1>
+        <p>
+          Hi${creatorName ? ` ${creatorName}` : ""},<br/>
+          <strong>${projectName}</strong> has been created on ProductBrainBox.
+        </p>
+        ${descriptionParagraph}
+        <div class="detail-box">
+          <table width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;">
+            <tr>
+              <td style="color:#71717a;padding:4px 0;">Sprint</td>
+              <td style="color:#09090b;font-weight:500;text-align:right;padding:4px 0;">${formatEmailDate(startDate)} &ndash; ${formatEmailDate(endDate)} (${sprintDuration} days)</td>
+            </tr>
+            ${typeRow}
+            ${aiRow}
+          </table>
+        </div>
+        ${chipsHtml}
+        ${aiExplanation}
+        <p style="font-size:13px;color:#71717a;">
+          Design projects are better with collaborators. Invite someone to help review, contribute deliverables, or stay in the loop.
+        </p>
+        <div style="text-align:center;padding:8px 0 0;">
+          <a href="${inviteLink}" class="btn">Invite a Collaborator</a>
+          <a href="${projectLink}" class="btn-outline">View Project</a>
+        </div>
+      </div>
+      <div class="footer">
+        <p>You created this project on ProductBrainBox.</p>
+      </div>
+    </div>
+  `);
+}
+
+export function projectCreatedEmailText(params: ProjectCreatedEmailParams): string {
+  const {
+    creatorName,
+    projectName,
+    projectDescription,
+    projectType,
+    focusAreas,
+    sprintDuration,
+    startDate,
+    endDate,
+    isAiGenerated,
+    aiModelLabel,
+    projectLink,
+    inviteLink,
+  } = params;
+
+  const lines = [
+    `Hi${creatorName ? ` ${creatorName}` : ""},`,
+    "",
+    `Your project "${projectName}" has been created on ProductBrainBox.`,
+    "",
+  ];
+
+  if (projectDescription) {
+    const truncated =
+      projectDescription.length > 200
+        ? projectDescription.slice(0, 200) + "..."
+        : projectDescription;
+    lines.push(truncated, "");
+  }
+
+  lines.push(
+    `Sprint: ${formatEmailDate(startDate)} - ${formatEmailDate(endDate)} (${sprintDuration} days)`
+  );
+
+  if (projectType) {
+    lines.push(`Type: ${projectType}`);
+  }
+
+  if (focusAreas.length > 0) {
+    lines.push(`Focus areas: ${focusAreas.join(", ")}`);
+  }
+
+  lines.push("");
+
+  if (isAiGenerated) {
+    lines.push(
+      `Your AI sprint plan is generating now${aiModelLabel ? ` using ${aiModelLabel}` : ""}. Phases, tasks, deliverables, and a daily schedule will appear as they're created.`,
+      ""
+    );
+  }
+
+  lines.push(
+    "Design projects are better with collaborators. Invite someone to help review, contribute deliverables, or stay in the loop.",
+    "",
+    `Invite a collaborator: ${inviteLink}`,
+    "",
+    `View your project: ${projectLink}`,
+    "",
+    "— ProductBrainBox"
+  );
+
   return lines.join("\n");
 }

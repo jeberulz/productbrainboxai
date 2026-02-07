@@ -32,6 +32,42 @@ export default defineSchema({
     userId: v.string(),
     createdAt: v.number(),
     updatedAt: v.number(),
+    // AI generation fields (all optional for backward compatibility)
+    aiModel: v.optional(v.string()),
+    qualityTier: v.optional(v.string()), // "standard" | "premium"
+    generationStatus: v.optional(v.string()),
+    generationError: v.optional(v.string()),
+    generationPhases: v.optional(
+      v.object({
+        structure: v.object({
+          status: v.string(),
+          error: v.optional(v.string()),
+        }),
+        tasks: v.object({
+          status: v.string(),
+          error: v.optional(v.string()),
+          // Wave generation tracking fields
+          totalPhases: v.optional(v.number()),
+          completedPhases: v.optional(v.number()),
+          currentPhaseName: v.optional(v.string()),
+          currentPhaseIndex: v.optional(v.number()),
+          totalTasksGenerated: v.optional(v.number()),
+          totalDeliverablesGenerated: v.optional(v.number()),
+        }),
+        research: v.object({
+          status: v.string(),
+          error: v.optional(v.string()),
+        }),
+      })
+    ),
+    generationCompletedAt: v.optional(v.number()),
+    // Project creation input (stored for regeneration)
+    projectType: v.optional(v.string()),
+    focusAreas: v.optional(v.array(v.string())),
+    targetAudience: v.optional(v.string()),
+    knownCompetitors: v.optional(v.string()),
+    includeResearch: v.optional(v.boolean()),
+    sprintDuration: v.optional(v.number()),
   })
     .index("by_slug", ["slug"])
     .index("by_userId", ["userId"]),
@@ -119,6 +155,7 @@ export default defineSchema({
     score: v.optional(v.number()),
     tags: v.array(v.string()),
     order: v.number(),
+    notes: v.optional(v.string()),
   })
     .index("by_projectId", ["projectId"])
     .index("by_category", ["projectId", "category"]),
@@ -224,4 +261,37 @@ export default defineSchema({
   })
     .index("by_userId", ["userId"])
     .index("by_userId_unread", ["userId", "isRead"]),
+
+  subscriptions: defineTable({
+    userId: v.string(),
+    plan: v.union(
+      v.literal("free"),
+      v.literal("pro"),
+      v.literal("team")
+    ),
+    generationsUsed: v.number(),
+    generationsLimit: v.number(),
+    currentPeriodStart: v.number(),
+    currentPeriodEnd: v.number(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  }).index("by_userId", ["userId"]),
+
+  generationUsage: defineTable({
+    projectId: v.id("projects"),
+    userId: v.string(),
+    phase: v.union(
+      v.literal("structure"),
+      v.literal("tasks"),
+      v.literal("research")
+    ),
+    model: v.string(),
+    inputTokens: v.number(),
+    outputTokens: v.number(),
+    cost: v.number(),
+    createdAt: v.number(),
+  })
+    .index("by_projectId", ["projectId"])
+    .index("by_userId", ["userId"])
+    .index("by_userId_createdAt", ["userId", "createdAt"]),
 });

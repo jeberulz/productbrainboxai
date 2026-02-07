@@ -21,6 +21,7 @@ import type { Research } from "@/lib/types";
 interface CompetitorCardProps {
   entry: Research;
   canEdit: boolean;
+  onClick?: () => void;
 }
 
 function getScoreColor(score: number): string {
@@ -35,7 +36,7 @@ function getScoreBorderColor(score: number): string {
   return "border-emerald-500/20";
 }
 
-export function CompetitorCard({ entry, canEdit }: CompetitorCardProps) {
+export function CompetitorCard({ entry, canEdit, onClick }: CompetitorCardProps) {
   const removeEntry = useMutation(api.research.remove);
 
   const handleDelete = async () => {
@@ -48,7 +49,11 @@ export function CompetitorCard({ entry, canEdit }: CompetitorCardProps) {
   };
 
   return (
-    <Card className="group relative">
+    <Card
+      className={`group relative transition-colors${onClick ? " cursor-pointer hover:bg-muted/30" : ""}`}
+      onClick={onClick}
+      {...(onClick ? { role: "button", tabIndex: 0 } : {})}
+    >
       <CardHeader>
         <CardTitle className="pr-8">{entry.title}</CardTitle>
         {canEdit && (
@@ -57,7 +62,7 @@ export function CompetitorCard({ entry, canEdit }: CompetitorCardProps) {
               variant="ghost"
               size="icon-xs"
               className="opacity-0 transition-opacity group-hover:opacity-100"
-              onClick={handleDelete}
+              onClick={(e) => { e.stopPropagation(); handleDelete(); }}
             >
               <HugeiconsIcon
                 icon={Delete01Icon}

@@ -8,6 +8,8 @@ import {
   inviteEmailText,
   activityEmailHtml,
   activityEmailText,
+  projectCreatedEmailHtml,
+  projectCreatedEmailText,
   type ActivityItem,
 } from "./lib/email_templates";
 
@@ -135,6 +137,78 @@ export const sendActivityEmail = internalAction({
 
     if (error) {
       console.error("Failed to send activity email:", error);
+      throw new Error(`Resend API error: ${error.message}`);
+    }
+  },
+});
+
+// ── Send project created email ───────────────────────────────────
+
+export const sendProjectCreatedEmail = internalAction({
+  args: {
+    toEmail: v.string(),
+    toName: v.string(),
+    projectName: v.string(),
+    projectDescription: v.string(),
+    projectType: v.union(v.string(), v.null()),
+    focusAreas: v.array(v.string()),
+    sprintDuration: v.number(),
+    startDate: v.string(),
+    endDate: v.string(),
+    isAiGenerated: v.boolean(),
+    aiModelLabel: v.union(v.string(), v.null()),
+    slug: v.string(),
+  },
+  handler: async (_ctx, args) => {
+    const resend = getResend();
+    const appUrl = getAppUrl();
+    const projectLink = `${appUrl}/${args.slug}`;
+    const inviteLink = `${appUrl}/${args.slug}/settings/members`;
+
+    const html = projectCreatedEmailHtml({
+      creatorName: args.toName,
+      projectName: args.projectName,
+      projectDescription: args.projectDescription,
+      projectType: args.projectType,
+      focusAreas: args.focusAreas,
+      sprintDuration: args.sprintDuration,
+      startDate: args.startDate,
+      endDate: args.endDate,
+      isAiGenerated: args.isAiGenerated,
+      aiModelLabel: args.aiModelLabel,
+      projectLink,
+      inviteLink,
+    });
+
+    const text = projectCreatedEmailText({
+      creatorName: args.toName,
+      projectName: args.projectName,
+      projectDescription: args.projectDescription,
+      projectType: args.projectType,
+      focusAreas: args.focusAreas,
+      sprintDuration: args.sprintDuration,
+      startDate: args.startDate,
+      endDate: args.endDate,
+      isAiGenerated: args.isAiGenerated,
+      aiModelLabel: args.aiModelLabel,
+      projectLink,
+      inviteLink,
+    });
+
+    const subject = args.isAiGenerated
+      ? `${args.projectName} is being generated on ProductBrainBox`
+      : `${args.projectName} created on ProductBrainBox`;
+
+    const { error } = await resend.emails.send({
+      from: getFromAddress(),
+      to: args.toEmail,
+      subject,
+      html,
+      text,
+    });
+
+    if (error) {
+      console.error("Failed to send project created email:", error);
       throw new Error(`Resend API error: ${error.message}`);
     }
   },

@@ -21,9 +21,10 @@ import type { Research } from "@/lib/types";
 interface PersonaCardProps {
   entry: Research;
   canEdit: boolean;
+  onClick?: () => void;
 }
 
-export function PersonaCard({ entry, canEdit }: PersonaCardProps) {
+export function PersonaCard({ entry, canEdit, onClick }: PersonaCardProps) {
   const removeEntry = useMutation(api.research.remove);
 
   const handleDelete = async () => {
@@ -36,7 +37,7 @@ export function PersonaCard({ entry, canEdit }: PersonaCardProps) {
   };
 
   return (
-    <Card className="group relative">
+    <Card className="group relative cursor-pointer transition-colors hover:bg-muted/30" onClick={onClick}>
       <CardHeader>
         <CardTitle className="pr-8">{entry.title}</CardTitle>
         {canEdit && (
@@ -45,7 +46,7 @@ export function PersonaCard({ entry, canEdit }: PersonaCardProps) {
               variant="ghost"
               size="icon-xs"
               className="opacity-0 transition-opacity group-hover:opacity-100"
-              onClick={handleDelete}
+              onClick={(e) => { e.stopPropagation(); handleDelete(); }}
             >
               <HugeiconsIcon
                 icon={Delete01Icon}
