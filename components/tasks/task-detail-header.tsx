@@ -107,11 +107,45 @@ export function TaskDetailHeader({ task, canEdit, onDelete }: TaskDetailHeaderPr
 
   return (
     <div className="flex flex-col gap-3 border-b border-border p-4">
-      {/* Identifier badge + delete */}
+      {/* Identifier badge */}
       <div className="flex items-center gap-2">
         <Badge variant="outline" className="font-mono text-[11px]">
           {task.identifier}
         </Badge>
+      </div>
+
+      {/* Editable title */}
+      {isEditingTitle ? (
+        <input
+          ref={titleInputRef}
+          type="text"
+          value={editedTitle}
+          onChange={(e) => setEditedTitle(e.target.value)}
+          onBlur={saveTitle}
+          onKeyDown={handleTitleKeyDown}
+          className="w-full border-none bg-transparent px-0 text-base font-semibold text-foreground outline-none focus:ring-0"
+        />
+      ) : (
+        <h2
+          className="cursor-text text-base font-semibold text-foreground"
+          onClick={handleTitleClick}
+        >
+          {task.title}
+        </h2>
+      )}
+
+      {/* Inline status + priority + delete */}
+      <div className="flex items-center gap-1">
+        <StatusSelect
+          value={task.status === "cancelled" ? "backlog" : task.status}
+          onChange={handleStatusChange}
+          disabled={!canEdit}
+        />
+        <PrioritySelect
+          value={showPrioritySelect}
+          onChange={(p) => handlePriorityChange(p as TaskPriority)}
+          disabled={!canEdit}
+        />
         {canEdit && onDelete && (
           <AlertDialog>
             <AlertDialogTrigger asChild>
@@ -149,40 +183,6 @@ export function TaskDetailHeader({ task, canEdit, onDelete }: TaskDetailHeaderPr
             </AlertDialogContent>
           </AlertDialog>
         )}
-      </div>
-
-      {/* Editable title */}
-      {isEditingTitle ? (
-        <input
-          ref={titleInputRef}
-          type="text"
-          value={editedTitle}
-          onChange={(e) => setEditedTitle(e.target.value)}
-          onBlur={saveTitle}
-          onKeyDown={handleTitleKeyDown}
-          className="w-full border-none bg-transparent px-0 text-base font-semibold text-foreground outline-none focus:ring-0"
-        />
-      ) : (
-        <h2
-          className="cursor-text text-base font-semibold text-foreground"
-          onClick={handleTitleClick}
-        >
-          {task.title}
-        </h2>
-      )}
-
-      {/* Inline status + priority */}
-      <div className="flex items-center gap-1">
-        <StatusSelect
-          value={task.status === "cancelled" ? "backlog" : task.status}
-          onChange={handleStatusChange}
-          disabled={!canEdit}
-        />
-        <PrioritySelect
-          value={showPrioritySelect}
-          onChange={(p) => handlePriorityChange(p as TaskPriority)}
-          disabled={!canEdit}
-        />
       </div>
     </div>
   );
