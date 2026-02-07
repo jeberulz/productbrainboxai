@@ -12,6 +12,24 @@ import type {
 import { calculateCost } from "./pricing";
 
 // ---------------------------------------------------------------------------
+// Helper: validate/normalize project start date; fallback to createdAt date
+// ---------------------------------------------------------------------------
+
+function getValidProjectStartDate(project: {
+  startDate?: string | null;
+  createdAt: number;
+}): string {
+  const raw = project.startDate;
+  if (raw != null && typeof raw === "string" && raw.trim() !== "") {
+    const parsed = new Date(raw.trim() + "T00:00:00");
+    if (!Number.isNaN(parsed.getTime())) {
+      return parsed.toISOString().split("T")[0];
+    }
+  }
+  return new Date(project.createdAt).toISOString().split("T")[0];
+}
+
+// ---------------------------------------------------------------------------
 // Helper: compute dates from startDate + day number (skip weekends)
 // ---------------------------------------------------------------------------
 
@@ -163,7 +181,7 @@ export const saveStructure = internalMutation({
     // Check if generation was cancelled
     if (project.generationStatus === "cancelled") return;
 
-    const startDate = project.startDate;
+    const startDate = getValidProjectStartDate(project);
 
     // Insert phases
     const phaseIds: Id<"phases">[] = [];
@@ -621,7 +639,7 @@ export const saveResearch = internalMutation({
         tags: v.optional(v.array(v.string())),
       })
     ),
-    model: v.optional(v.string()),
+    model: v.string(),
     usage: v.optional(v.object({
       inputTokens: v.number(),
       outputTokens: v.number(),
@@ -685,8 +703,8 @@ export const saveResearch = internalMutation({
       });
     }
 
-    // Record token usage
-    if (args.usage && args.model) {
+    // Record token usage (model required when usage is reported)
+    if (args.usage) {
       await ctx.db.insert("generationUsage", {
         projectId: args.projectId,
         userId: project.userId,

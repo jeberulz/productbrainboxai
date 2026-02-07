@@ -142,9 +142,9 @@ export interface Project {
   createdAt: number;
   updatedAt: number;
   // AI generation fields (optional for backward compat)
-  aiModel?: string;
-  qualityTier?: string;
-  generationStatus?: string;
+  aiModel?: AIModel;
+  qualityTier?: QualityTier;
+  generationStatus?: GenerationStatus;
   generationError?: string;
   generationPhases?: GenerationPhases;
   generationCompletedAt?: number;

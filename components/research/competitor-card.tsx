@@ -49,7 +49,11 @@ export function CompetitorCard({ entry, canEdit, onClick }: CompetitorCardProps)
   };
 
   return (
-    <Card className="group relative cursor-pointer transition-colors hover:bg-muted/30" onClick={onClick}>
+    <Card
+      className={`group relative transition-colors${onClick ? " cursor-pointer hover:bg-muted/30" : ""}`}
+      onClick={onClick}
+      {...(onClick ? { role: "button", tabIndex: 0 } : {})}
+    >
       <CardHeader>
         <CardTitle className="pr-8">{entry.title}</CardTitle>
         {canEdit && (

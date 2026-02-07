@@ -17,7 +17,22 @@ export const generate = internalAction({
     model: v.string(),
   },
   handler: async (ctx, args) => {
-    const input: ProjectInput = JSON.parse(args.projectInput);
+    let input: ProjectInput;
+    try {
+      input = JSON.parse(args.projectInput) as ProjectInput;
+    } catch (parseError) {
+      const message = parseError instanceof Error ? parseError.message : String(parseError);
+      console.error("[generateStructure] Failed to parse projectInput:", message);
+      await ctx.runMutation(internal.ai.saveGenerated.updateStatus, {
+        projectId: args.projectId,
+        generationStatus: "error",
+        generationError: `Invalid project input: ${message}`,
+        phaseKey: "structure",
+        phaseStatus: "error",
+        phaseError: message,
+      });
+      return;
+    }
     const model = args.model as AIModel;
 
     const { system, user } = buildStructurePrompt(input);
@@ -61,6 +76,7 @@ export const generate = internalAction({
         if (error instanceof ParseError && attempt < MAX_RETRIES) {
           continue;
         }
+        break; // non-ParseError or no retries left — exit loop
       }
     }
 

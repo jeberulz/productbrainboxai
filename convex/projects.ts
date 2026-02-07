@@ -1,4 +1,5 @@
 import { query, mutation } from "./_generated/server";
+import type { Doc } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
 import { checkAccess, extractUserId } from "./lib/permissions";
@@ -126,9 +127,10 @@ export const create = mutation({
     const shouldGenerate = generatePlan === true;
     const qualityTier = (tierArg ?? "standard") as QualityTier;
 
-    // --- Quota reservation (atomic within this mutation) ---
+    // --- Quota check and subscription (no reservation until project is inserted) ---
+    let subscription: Doc<"subscriptions"> | null = null;
     if (shouldGenerate) {
-      let subscription = await ctx.db
+      subscription = await ctx.db
         .query("subscriptions")
         .withIndex("by_userId", (q) => q.eq("userId", userId))
         .first();
@@ -166,18 +168,12 @@ export const create = mutation({
         );
       }
 
-      // Check generation quota
+      // Check generation quota (reserve only after successful insert)
       if (subscription.generationsUsed >= subscription.generationsLimit) {
         throw new Error(
           `You've used all ${subscription.generationsLimit} generations this month. Upgrade your plan for more.`
         );
       }
-
-      // Reserve: atomically increment usage
-      await ctx.db.patch(subscription._id, {
-        generationsUsed: subscription.generationsUsed + 1,
-        updatedAt: now,
-      });
     }
 
     // Resolve quality tier to internal model name
@@ -203,6 +199,14 @@ export const create = mutation({
           }
         : {}),
     });
+
+    // Reserve quota only after successful insert (avoids lost credits on insert failure)
+    if (shouldGenerate && subscription) {
+      await ctx.db.patch(subscription._id, {
+        generationsUsed: subscription.generationsUsed + 1,
+        updatedAt: now,
+      });
+    }
 
     // Schedule AI generation if requested
     if (shouldGenerate) {
@@ -412,10 +416,11 @@ export const retryGeneration = mutation({
       } else {
         identifierPrefix = project.name
           .split(/\s+/)
+          .filter((w) => w.length > 0)
           .map((w) => w[0])
           .join("")
           .toUpperCase()
-          .slice(0, 2);
+          .slice(0, 2) || "XX";
       }
 
       const projectInput = buildProjectInput();

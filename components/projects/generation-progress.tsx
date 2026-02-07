@@ -263,9 +263,18 @@ export function GenerationProgress({
             const isTaskStep = step.key === "tasks";
             const hasWaveProgress =
               isTaskStep && taskWaveProgress && taskWaveProgress.totalPhases > 0;
+            const phaseNum = hasWaveProgress
+              ? Math.min(
+                  taskWaveProgress.completedPhases + 1,
+                  taskWaveProgress.totalPhases,
+                )
+              : 0;
+            const usePhaseLabel =
+              hasWaveProgress &&
+              taskWaveProgress.completedPhases < taskWaveProgress.totalPhases;
             const activeLabel =
-              hasWaveProgress
-                ? `Generating tasks: Phase ${taskWaveProgress.completedPhases + 1} of ${taskWaveProgress.totalPhases}...`
+              usePhaseLabel
+                ? `Generating tasks: Phase ${phaseNum} of ${taskWaveProgress.totalPhases}...`
                 : step.activeLabel;
 
             return (
@@ -303,7 +312,7 @@ export function GenerationProgress({
                           />
                         </div>
                         <p className="text-xs text-muted-foreground">
-                          Phase {taskWaveProgress.completedPhases + 1} of{" "}
+                          Phase {Math.min(taskWaveProgress.completedPhases + 1, taskWaveProgress.totalPhases)} of{" "}
                           {taskWaveProgress.totalPhases}
                           {taskWaveProgress.currentPhaseName
                             ? `: ${taskWaveProgress.currentPhaseName}`

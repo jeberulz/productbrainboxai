@@ -240,7 +240,12 @@ export interface ProjectCreatedEmailParams {
 }
 
 function formatEmailDate(isoString: string): string {
-  const date = new Date(isoString + "T00:00:00");
+  const normalized =
+    isoString.includes("T") ? isoString : `${isoString}T00:00:00Z`;
+  const date = new Date(normalized);
+  if (Number.isNaN(date.getTime())) {
+    return isoString;
+  }
   return date.toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",

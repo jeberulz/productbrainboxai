@@ -376,12 +376,12 @@ export default function SettingsPage() {
               <div
                 className="h-full rounded-full bg-primary transition-all"
                 style={{
-                  width: `${Math.min(
-                    100,
-                    ((subscription?.generationsUsed ?? 0) /
-                      (subscription?.generationsLimit ?? 2)) *
-                      100
-                  )}%`,
+                  width: (() => {
+                    const used = subscription?.generationsUsed ?? 0;
+                    const rawLimit = subscription?.generationsLimit ?? 2;
+                    const safeLimit = rawLimit <= 0 ? 1 : rawLimit;
+                    return `${Math.min(100, (used / safeLimit) * 100)}%`;
+                  })(),
                 }}
               />
             </div>

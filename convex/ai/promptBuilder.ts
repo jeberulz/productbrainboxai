@@ -237,6 +237,7 @@ Generate a JSON object with this exact schema:
     {
       "identifier": "${startId}",
       "day": ${targetPhase.startDay},
+      "phaseIndex": ${targetPhaseIndex},
       "title": "Specific task title describing the design work",
       "description": "Full markdown description (see DESCRIPTION FORMAT below)",
       "deliverable": "Concrete deliverable name with format detail",

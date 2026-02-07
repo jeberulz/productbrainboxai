@@ -113,6 +113,16 @@ export default function DashboardPage() {
     project?._id ? { projectId: project._id } : "skip"
   ) as Deliverable[] | undefined;
 
+  const {
+    isGenerating,
+    generationStatus,
+    generationPhases,
+    generationError,
+    isComplete: generationComplete,
+    isError: generationFailed,
+    taskWaveProgress,
+  } = useGenerationStatus(project);
+
   const isLoading =
     projectLoading ||
     (project !== null && project !== undefined && tasks === undefined) ||
@@ -135,16 +145,6 @@ export default function DashboardPage() {
       </div>
     );
   }
-
-  const {
-    isGenerating,
-    generationStatus,
-    generationPhases,
-    generationError,
-    isComplete: generationComplete,
-    isError: generationFailed,
-    taskWaveProgress,
-  } = useGenerationStatus(project);
 
   const safePhases = phases ?? [];
   const safeTasks = tasks ?? [];

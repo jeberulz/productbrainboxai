@@ -198,12 +198,12 @@ export function ResearchDetailPanel({
 
   const saveTitle = useCallback(async () => {
     if (!entry) return;
-    setIsEditingTitle(false);
     const trimmed = editedTitle.trim();
     if (!trimmed) {
       toast.error("Title cannot be empty");
       return;
     }
+    setIsEditingTitle(false);
     if (trimmed !== entry.title) {
       try {
         await updateEntry({ id: entry._id, title: trimmed });
@@ -253,11 +253,8 @@ export function ResearchDetailPanel({
 
   const saveScore = useCallback(async () => {
     if (!entry) return;
-    setIsEditingScore(false);
-    const trimmed = editedScore.trim();
+    const trimmed = (editedScore ?? "").trim();
     if (trimmed === "") {
-      // Clear score — can't unset via update, but set to undefined behavior
-      // The update mutation only patches defined values, so skip if clearing
       return;
     }
     const num = parseInt(trimmed, 10);
@@ -265,6 +262,7 @@ export function ResearchDetailPanel({
       toast.error("Score must be between 1 and 10");
       return;
     }
+    setIsEditingScore(false);
     if (num !== entry.score) {
       try {
         await updateEntry({ id: entry._id, score: num });
@@ -424,9 +422,23 @@ export function ResearchDetailPanel({
                       if (e.key === "Enter") saveTitle();
                       if (e.key === "Escape") cancelTitle();
                     }}
-                    onBlur={saveTitle}
+                    onBlur={(e) => {
+                      const next = e.relatedTarget as HTMLElement | null;
+                      if (next?.getAttribute?.("data-cancel") === "title-cancel")
+                        return;
+                      saveTitle();
+                    }}
                     className="text-base font-semibold"
                   />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    data-cancel="title-cancel"
+                    onClick={cancelTitle}
+                  >
+                    Cancel
+                  </Button>
                 </div>
               ) : (
                 <h2

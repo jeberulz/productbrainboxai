@@ -17,7 +17,22 @@ export const generate = internalAction({
     model: v.string(),
   },
   handler: async (ctx, args) => {
-    const input: ProjectInput = JSON.parse(args.projectInput);
+    let input: ProjectInput;
+    try {
+      input = JSON.parse(args.projectInput);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error("Failed to parse projectInput:", message);
+      await ctx.runMutation(internal.ai.saveGenerated.updateStatus, {
+        projectId: args.projectId,
+        generationStatus: "error",
+        generationError: `Research generation failed: invalid projectInput JSON — ${message}`,
+        phaseKey: "research",
+        phaseStatus: "error",
+        phaseError: `Invalid projectInput JSON: ${message}`,
+      });
+      return;
+    }
     const model = args.model as AIModel;
 
     // Check if research is needed

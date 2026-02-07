@@ -10,6 +10,32 @@ import type { AIModel, ProjectInput, GeneratedPhase } from "./types";
 
 const MAX_RETRIES = 1;
 
+/** Parse and validate projectInput JSON. Throws with a clear message on failure. */
+function parseProjectInput(raw: string): ProjectInput {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (e) {
+    const msg = e instanceof SyntaxError ? e.message : String(e);
+    throw new Error(`Invalid projectInput JSON: ${msg}`);
+  }
+  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("projectInput must be a JSON object");
+  }
+  const o = parsed as Record<string, unknown>;
+  if (
+    typeof o.projectName !== "string" ||
+    typeof o.projectDescription !== "string" ||
+    typeof o.sprintDuration !== "number" ||
+    typeof o.includeResearch !== "boolean"
+  ) {
+    throw new Error(
+      "projectInput must include projectName (string), projectDescription (string), sprintDuration (number), includeResearch (boolean)"
+    );
+  }
+  return parsed as ProjectInput;
+}
+
 export const generate = internalAction({
   args: {
     projectId: v.id("projects"),
@@ -19,7 +45,7 @@ export const generate = internalAction({
     model: v.string(),
   },
   handler: async (ctx, args) => {
-    const input: ProjectInput = JSON.parse(args.projectInput);
+    const input = parseProjectInput(args.projectInput);
     const model = args.model as AIModel;
 
     // Fetch the created phases to include in the prompt
@@ -119,9 +145,24 @@ export const generatePhaseTasksBatch = internalAction({
     model: v.string(),
   },
   handler: async (ctx, args) => {
-    const input: ProjectInput = JSON.parse(args.projectInput);
+    const input = parseProjectInput(args.projectInput);
     const model = args.model as AIModel;
-    const phaseId = args.phaseIds[args.phaseIndex];
+
+    if (!Array.isArray(args.phaseIds) || args.phaseIds.length === 0) {
+      throw new Error("phaseIds must be a non-empty array");
+    }
+    const phaseIndex = args.phaseIndex;
+    if (
+      typeof phaseIndex !== "number" ||
+      !Number.isInteger(phaseIndex) ||
+      phaseIndex < 0 ||
+      phaseIndex >= args.phaseIds.length
+    ) {
+      throw new Error(
+        `Invalid phaseIndex: ${phaseIndex} (phaseIds length: ${args.phaseIds.length}). Must be 0 <= phaseIndex < phaseIds.length.`
+      );
+    }
+    const phaseId = args.phaseIds[phaseIndex];
 
     // Check cancellation
     const project = await ctx.runQuery(internal.ai.queries.getProject, {

@@ -12,13 +12,23 @@ interface TaskWaveProgress {
 
 interface GenerationStatusResult {
   isGenerating: boolean;
-  generationStatus: string | undefined;
+  generationStatus: string | null;
   generationPhases: GenerationPhases | undefined;
-  generationError: string | undefined;
+  generationError: string | null;
   isComplete: boolean;
   isError: boolean;
   taskWaveProgress: TaskWaveProgress | null;
 }
+
+const EMPTY_GENERATION_RESULT: GenerationStatusResult = {
+  isGenerating: false,
+  generationStatus: null,
+  generationPhases: undefined,
+  generationError: null,
+  isComplete: false,
+  isError: false,
+  taskWaveProgress: null,
+};
 
 interface ProjectLike {
   generationStatus?: string;
@@ -29,7 +39,10 @@ interface ProjectLike {
 export function useGenerationStatus(
   project: ProjectLike | null | undefined
 ): GenerationStatusResult {
-  const status = project?.generationStatus;
+  if (project == null) {
+    return EMPTY_GENERATION_RESULT;
+  }
+  const status = project.generationStatus;
 
   const isGenerating =
     status === "generating_structure" ||
@@ -38,7 +51,7 @@ export function useGenerationStatus(
 
   // Compute wave-level progress for the tasks phase
   const tasksPhase: GenerationPhaseTasks | undefined =
-    project?.generationPhases?.tasks;
+    project.generationPhases?.tasks;
   let taskWaveProgress: TaskWaveProgress | null = null;
 
   if (tasksPhase?.totalPhases && tasksPhase.totalPhases > 0) {
@@ -59,9 +72,9 @@ export function useGenerationStatus(
 
   return {
     isGenerating,
-    generationStatus: status,
-    generationPhases: project?.generationPhases,
-    generationError: project?.generationError,
+    generationStatus: status ?? null,
+    generationPhases: project.generationPhases,
+    generationError: project.generationError ?? null,
     isComplete: status === "complete",
     isError: status === "error",
     taskWaveProgress,

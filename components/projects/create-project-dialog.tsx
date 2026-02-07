@@ -639,19 +639,31 @@ export function CreateProjectDialog({
               {/* Focus Areas */}
               <div className="grid gap-1.5">
                 <Label>Focus Areas</Label>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-1.5" role="group" aria-label="Focus areas">
                   {FOCUS_AREAS.map((area) => (
                     <Badge
                       key={area}
+                      asChild
                       variant={
                         selectedFocusAreas.includes(area)
                           ? "default"
                           : "outline"
                       }
                       className="cursor-pointer select-none"
-                      onClick={() => toggleFocusArea(area)}
                     >
-                      {area}
+                      <button
+                        type="button"
+                        onClick={() => toggleFocusArea(area)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            toggleFocusArea(area);
+                          }
+                        }}
+                        aria-pressed={selectedFocusAreas.includes(area)}
+                      >
+                        {area}
+                      </button>
                     </Badge>
                   ))}
                 </div>
