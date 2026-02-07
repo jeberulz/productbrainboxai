@@ -130,6 +130,42 @@ function extractJson(raw: string): string {
   }
 }
 
+/**
+ * Filter out incomplete task/deliverable objects from truncated JSON.
+ * Tasks must have at least identifier, day, and title. Deliverables must have name.
+ */
+function sanitizeTruncatedData(parsed: unknown): unknown {
+  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return parsed;
+  }
+
+  const obj = parsed as Record<string, unknown>;
+
+  if (Array.isArray(obj.tasks)) {
+    obj.tasks = obj.tasks.filter((task: unknown) => {
+      if (task === null || typeof task !== "object") return false;
+      const t = task as Record<string, unknown>;
+      return (
+        typeof t.identifier === "string" &&
+        t.identifier.length > 0 &&
+        typeof t.title === "string" &&
+        t.title.length > 0 &&
+        typeof t.day === "number"
+      );
+    });
+  }
+
+  if (Array.isArray(obj.deliverables)) {
+    obj.deliverables = obj.deliverables.filter((d: unknown) => {
+      if (d === null || typeof d !== "object") return false;
+      const del = d as Record<string, unknown>;
+      return typeof del.name === "string" && del.name.length > 0;
+    });
+  }
+
+  return obj;
+}
+
 function parseAndValidate<T>(raw: string, schema: z.ZodType<T>): T {
   const jsonStr = extractJson(raw);
 
@@ -142,6 +178,9 @@ function parseAndValidate<T>(raw: string, schema: z.ZodType<T>): T {
       raw
     );
   }
+
+  // Remove incomplete objects from truncated responses before validation
+  parsed = sanitizeTruncatedData(parsed);
 
   const result = schema.safeParse(parsed);
   if (!result.success) {
@@ -187,12 +226,12 @@ const generatedTaskSchema = z.object({
   day: z.number(),
   phaseIndex: z.number(),
   title: z.string().min(1),
-  description: z.string().min(1),
-  deliverable: z.string(),
-  priority: z.enum(["urgent", "high", "medium"]),
-  estimatedHours: z.number(),
-  tools: z.array(z.string()),
-  notes: z.string(),
+  deliverable: z.string().default(""),
+  priority: z.enum(["urgent", "high", "medium"]).default("medium"),
+  estimatedHours: z.number().default(2),
+  tools: z.array(z.string()).default(["Figma"]),
+  notes: z.string().default(""),
+  description: z.string().default(""),
 });
 
 const generatedDeliverableSchema = z.object({
@@ -205,7 +244,7 @@ const generatedDeliverableSchema = z.object({
 
 const tasksOutputSchema = z.object({
   tasks: z.array(generatedTaskSchema).min(1),
-  deliverables: z.array(generatedDeliverableSchema).min(1),
+  deliverables: z.array(generatedDeliverableSchema).min(0).default([]),
 });
 
 const generatedResearchEntrySchema = z.object({
@@ -225,12 +264,12 @@ const phaseGeneratedTaskSchema = z.object({
   identifier: z.string().min(1),
   day: z.number(),
   title: z.string().min(1),
-  description: z.string().min(1),
-  deliverable: z.string(),
-  priority: z.enum(["urgent", "high", "medium"]),
-  estimatedHours: z.number(),
-  tools: z.array(z.string()),
-  notes: z.string(),
+  deliverable: z.string().default(""),
+  priority: z.enum(["urgent", "high", "medium"]).default("medium"),
+  estimatedHours: z.number().default(2),
+  tools: z.array(z.string()).default(["Figma"]),
+  notes: z.string().default(""),
+  description: z.string().default(""),
 });
 
 const phaseGeneratedDeliverableSchema = z.object({

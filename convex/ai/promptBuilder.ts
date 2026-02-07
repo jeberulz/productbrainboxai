@@ -111,7 +111,7 @@ ${formatOptional("Project Type", input.projectType)}${formatArrayOptional("Focus
 PHASES (already generated):
 ${phasesJson}
 
-Generate a JSON object with this exact schema:
+Generate a JSON object with this exact schema. IMPORTANT: Output all short metadata fields BEFORE the long "description" and "notes" fields for each task:
 
 {
   "tasks": [
@@ -120,12 +120,12 @@ Generate a JSON object with this exact schema:
       "day": 1,
       "phaseIndex": 0,
       "title": "Specific task title describing the design work",
-      "description": "Full markdown description (see DESCRIPTION FORMAT below)",
       "deliverable": "Concrete deliverable name with format detail",
-      "priority": "urgent" | "high" | "medium",
+      "priority": "urgent",
       "estimatedHours": 3,
       "tools": ["Figma", "FigJam"],
-      "notes": "Actionable notes with specific guidance"
+      "notes": "Actionable notes with specific guidance",
+      "description": "Markdown description (see DESCRIPTION FORMAT below)"
     }
   ],
   "deliverables": [
@@ -140,37 +140,34 @@ Generate a JSON object with this exact schema:
 }
 
 DESCRIPTION FORMAT:
-Every task description must follow this structure in markdown:
+Every task description must follow this structure in markdown (keep to 100-200 words):
 
 [2-3 sentence overview of what this task involves and why it matters]
 
 ## What to include
-- [Specific item 1 with detail]
-- [Specific item 2 with detail]
-- [Specific item 3 with detail]
-- [More items as needed — be thorough]
+- [Specific item 1]
+- [Specific item 2]
+- [Specific item 3]
 
 ## Acceptance criteria
-- [How you know this task is done — measurable, specific]
+- [How you know this task is done]
 - [Quality bar to hit]
-- [Specific checks to pass]
 
 ## References
 - [Real product/site 1]: [what to study from it]
 - [Real product/site 2]: [what to study from it]
-- [Real product/site 3]: [what to study from it]
 
 ## Watch out for
 - [Common mistake 1 to avoid]
 - [Common mistake 2 to avoid]
 
 DESCRIPTION RULES:
-- Descriptions must be specific to the project. A description for "Design analytics dashboard" for a fitness app should mention heart rate charts and workout metrics — not generic "data visualization".
-- "What to include" should list the actual UI elements, content sections, or design artifacts. Be exhaustive. A designer should not need to guess what belongs on the screen.
-- "Acceptance criteria" should be binary (done or not done). Not vague like "looks good" — specific like "All 6 chart types have hover states showing exact values".
-- "References" must be real products, real websites, real design systems. Never invent fake references.
-- "Watch out for" should list mistakes that are common for this type of task. Things a junior designer would miss but a senior would catch.
-- Keep descriptions between 150-300 words. Detailed but not bloated.
+- Keep descriptions between 100-200 words. Concise and actionable.
+- Descriptions must be specific to the project, not generic.
+- "What to include" should list actual UI elements, content sections, or design artifacts.
+- "Acceptance criteria" should be binary (done or not done).
+- "References" must be real products, real websites, real design systems.
+- "Watch out for" should list common mistakes for this type of task.
 
 TASK RULES:
 - Generate 3-5 tasks per day. For a ${input.sprintDuration}-day sprint, that is ${input.sprintDuration * 3}-${input.sprintDuration * 5} tasks total.
@@ -230,21 +227,20 @@ TARGET PHASE (generate tasks for this phase ONLY):
 - Days: ${targetPhase.startDay}-${targetPhase.endDay}
 - Starting identifier number: ${startId}
 
-Generate a JSON object with this exact schema:
+Generate a JSON object with this exact schema. IMPORTANT: Output all short metadata fields BEFORE the long "description" and "notes" fields for each task:
 
 {
   "tasks": [
     {
       "identifier": "${startId}",
       "day": ${targetPhase.startDay},
-      "phaseIndex": ${targetPhaseIndex},
       "title": "Specific task title describing the design work",
-      "description": "Full markdown description (see DESCRIPTION FORMAT below)",
       "deliverable": "Concrete deliverable name with format detail",
-      "priority": "urgent" | "high" | "medium",
+      "priority": "urgent",
       "estimatedHours": 3,
       "tools": ["Figma", "FigJam"],
-      "notes": "Actionable notes with specific guidance"
+      "notes": "Actionable notes with specific guidance",
+      "description": "Markdown description (see DESCRIPTION FORMAT below)"
     }
   ],
   "deliverables": [
@@ -258,37 +254,34 @@ Generate a JSON object with this exact schema:
 }
 
 DESCRIPTION FORMAT:
-Every task description must follow this structure in markdown:
+Every task description must follow this structure in markdown (keep to 100-200 words):
 
 [2-3 sentence overview of what this task involves and why it matters]
 
 ## What to include
-- [Specific item 1 with detail]
-- [Specific item 2 with detail]
-- [Specific item 3 with detail]
-- [More items as needed — be thorough]
+- [Specific item 1]
+- [Specific item 2]
+- [Specific item 3]
 
 ## Acceptance criteria
-- [How you know this task is done — measurable, specific]
+- [How you know this task is done]
 - [Quality bar to hit]
-- [Specific checks to pass]
 
 ## References
 - [Real product/site 1]: [what to study from it]
 - [Real product/site 2]: [what to study from it]
-- [Real product/site 3]: [what to study from it]
 
 ## Watch out for
 - [Common mistake 1 to avoid]
 - [Common mistake 2 to avoid]
 
 DESCRIPTION RULES:
-- Descriptions must be specific to the project. A description for "Design analytics dashboard" for a fitness app should mention heart rate charts and workout metrics — not generic "data visualization".
-- "What to include" should list the actual UI elements, content sections, or design artifacts. Be exhaustive. A designer should not need to guess what belongs on the screen.
-- "Acceptance criteria" should be binary (done or not done). Not vague like "looks good" — specific like "All 6 chart types have hover states showing exact values".
-- "References" must be real products, real websites, real design systems. Never invent fake references.
-- "Watch out for" should list mistakes that are common for this type of task. Things a junior designer would miss but a senior would catch.
-- Keep descriptions between 150-300 words. Detailed but not bloated.
+- Keep descriptions between 100-200 words. Concise and actionable.
+- Descriptions must be specific to the project, not generic.
+- "What to include" should list actual UI elements, content sections, or design artifacts.
+- "Acceptance criteria" should be binary (done or not done).
+- "References" must be real products, real websites, real design systems.
+- "Watch out for" should list common mistakes for this type of task.
 
 TASK RULES:
 - Generate 3-6 tasks for this phase. Every task must be specific to "${targetPhase.name}".
