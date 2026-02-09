@@ -2,14 +2,14 @@ import { convexAuth } from "@convex-dev/auth/server";
 import { Password } from "@convex-dev/auth/providers/Password";
 import Google from "@auth/core/providers/google";
 import type { DataModel, Id } from "./_generated/dataModel";
-import type { DatabaseWriter } from "convex/server";
+import type { GenericDatabaseWriter } from "convex/server";
 
 export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
   providers: [Password, Google],
   callbacks: {
     async createOrUpdateUser(ctx, args) {
       // Cast to typed db — the auth callback's ctx.db is generic
-      const db = ctx.db as unknown as DatabaseWriter<DataModel>;
+      const db = ctx.db as unknown as GenericDatabaseWriter<DataModel>;
 
       // Normalize email to lowercase for consistent lookups
       const email = args.profile.email?.toLowerCase().trim();
