@@ -108,7 +108,7 @@ export const create = mutation({
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Unauthorized");
-    await checkAccess(ctx, args.projectId, identity.subject, "owner");
+    await checkAccess(ctx, args.projectId, identity.subject, "collaborator");
 
     const now = Date.now();
     const id = await ctx.db.insert("tasks", {
@@ -171,7 +171,7 @@ export const update = mutation({
     const { id, ...fields } = args;
     const existing = await ctx.db.get(id);
     if (!existing) throw new Error("Task not found");
-    await checkAccess(ctx, existing.projectId, identity.subject, "owner");
+    await checkAccess(ctx, existing.projectId, identity.subject, "collaborator");
 
     const updates: Record<string, unknown> = { updatedAt: Date.now() };
     for (const [key, value] of Object.entries(fields)) {
@@ -258,7 +258,7 @@ export const updateStatus = mutation({
 
     const existing = await ctx.db.get(args.id);
     if (!existing) throw new Error("Task not found");
-    await checkAccess(ctx, existing.projectId, identity.subject, "owner");
+    await checkAccess(ctx, existing.projectId, identity.subject, "collaborator");
 
     const updates: Record<string, unknown> = {
       status: args.status,
@@ -331,7 +331,7 @@ export const updatePriority = mutation({
 
     const existing = await ctx.db.get(args.id);
     if (!existing) throw new Error("Task not found");
-    await checkAccess(ctx, existing.projectId, identity.subject, "owner");
+    await checkAccess(ctx, existing.projectId, identity.subject, "collaborator");
 
     await ctx.db.patch(args.id, {
       priority: args.priority,

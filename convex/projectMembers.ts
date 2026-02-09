@@ -57,11 +57,12 @@ export const invite = mutation({
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Unauthorized");
     await checkAccess(ctx, args.projectId, identity.subject, "owner");
+    const normalizedEmail = args.email.toLowerCase().trim();
 
     // Check if the email is already a member of this project
     const existing = await ctx.db
       .query("projectMembers")
-      .withIndex("by_email", (q) => q.eq("email", args.email))
+      .withIndex("by_email", (q) => q.eq("email", normalizedEmail))
       .filter((q) => q.eq(q.field("projectId"), args.projectId))
       .first();
 
@@ -82,7 +83,7 @@ export const invite = mutation({
 
     const id = await ctx.db.insert("projectMembers", {
       projectId: args.projectId,
-      email: args.email,
+      email: normalizedEmail,
       name: args.name,
       role: args.role,
       invitedBy: userId,
@@ -96,35 +97,19 @@ export const invite = mutation({
     // Look up user by email to see if they have an account
     const existingUser = await ctx.db
       .query("users")
-      .withIndex("by_email", (q) => q.eq("email", args.email))
+      .withIndex("by_email", (q) => q.eq("email", normalizedEmail))
       .first();
 
     if (existingUser) {
-      // User exists, create notification
-      // Note: userId in notifications should be the user's subject (identity.subject)
-      // The users table _id might be different, so we need to get the subject from authAccounts
-      // For now, we'll use the user._id as string - if this doesn't match notifications format,
-      // we may need to look up authAccounts to get the subject
       const roleLabel =
         args.role === "collaborator"
           ? "collaborator"
           : args.role === "viewer"
             ? "viewer"
             : "owner";
-      
-      // Try to find the authAccount to get the subject (identity.subject format)
-      // Better Auth stores the subject in authAccounts, but the field name may vary
-      const authAccount = await ctx.db
-        .query("authAccounts")
-        .filter((q) => q.eq(q.field("userId"), existingUser._id))
-        .first();
-      
-      // Use subject from authAccount if available (may be stored as 'subject' or 'providerAccountId')
-      // Otherwise fall back to user._id as string
-      const userId = (authAccount as any)?.subject ?? (authAccount as any)?.providerAccountId ?? (existingUser._id as string);
-      
+
       await ctx.db.insert("notifications", {
-        userId: userId,
+        userId: String(existingUser._id),
         projectId: args.projectId,
         type: "invite",
         title: `You've been invited to join ${project.name}`,
@@ -138,7 +123,7 @@ export const invite = mutation({
 
     // Send invite email via Resend
     await ctx.scheduler.runAfter(0, internal.emails.sendInviteEmail, {
-      toEmail: args.email,
+      toEmail: normalizedEmail,
       toName: args.name,
       inviterName,
       projectName: project.name,

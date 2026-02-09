@@ -163,6 +163,23 @@ function sanitizeTruncatedData(parsed: unknown): unknown {
     });
   }
 
+  // Filter incomplete research entries from truncated responses
+  const researchArrayKeys = ["competitors", "heuristics", "personas", "references"];
+  for (const key of researchArrayKeys) {
+    if (Array.isArray(obj[key])) {
+      obj[key] = (obj[key] as unknown[]).filter((entry: unknown) => {
+        if (entry === null || typeof entry !== "object") return false;
+        const e = entry as Record<string, unknown>;
+        return (
+          typeof e.title === "string" &&
+          e.title.length > 0 &&
+          typeof e.content === "string" &&
+          e.content.length > 0
+        );
+      });
+    }
+  }
+
   return obj;
 }
 
@@ -254,10 +271,10 @@ const generatedResearchEntrySchema = z.object({
 });
 
 const researchOutputSchema = z.object({
-  competitors: z.array(generatedResearchEntrySchema).min(1),
-  heuristics: z.array(generatedResearchEntrySchema).min(1),
-  personas: z.array(generatedResearchEntrySchema).min(1),
-  references: z.array(generatedResearchEntrySchema).min(1),
+  competitors: z.array(generatedResearchEntrySchema).default([]),
+  heuristics: z.array(generatedResearchEntrySchema).default([]),
+  personas: z.array(generatedResearchEntrySchema).default([]),
+  references: z.array(generatedResearchEntrySchema).default([]),
 });
 
 const phaseGeneratedTaskSchema = z.object({
@@ -297,7 +314,22 @@ export function parseTasksResponse(raw: string): TasksOutput {
 }
 
 export function parseResearchResponse(raw: string): ResearchOutput {
-  return parseAndValidate(raw, researchOutputSchema);
+  const result = parseAndValidate(raw, researchOutputSchema);
+
+  const totalEntries =
+    result.competitors.length +
+    result.heuristics.length +
+    result.personas.length +
+    result.references.length;
+
+  if (totalEntries === 0) {
+    throw new ParseError(
+      "Research response parsed but contained no entries in any category",
+      raw
+    );
+  }
+
+  return result;
 }
 
 export function parsePhaseTasksResponse(raw: string): PhaseTasksOutput {

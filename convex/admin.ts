@@ -18,9 +18,9 @@ export const fixUserName = internalMutation({
     const name = "John Iseghohi";
 
     // Find user by email
-    const user = await (ctx.db as any)
+    const user = await ctx.db
       .query("users")
-      .withIndex("by_email", (q: any) => q.eq("email", email))
+      .withIndex("by_email", (q) => q.eq("email", email))
       .first();
 
     if (!user) {
@@ -55,7 +55,7 @@ export const createSuperAdmin = internalMutation({
     // but here we'll just replicate the check or trust the seed logic.
     // Actually, let's just query for the project first.
     
-    let project = await ctx.db
+    const project = await ctx.db
       .query("projects")
       .withIndex("by_slug", (q) => q.eq("slug", "autocrew"))
       .first();
@@ -79,7 +79,7 @@ export const createSuperAdmin = internalMutation({
     // 2. Check if member already exists
     const existingMember = await ctx.db
         .query("projectMembers")
-        .withIndex("by_projectId", (q) => q.eq("projectId", project!._id))
+        .withIndex("by_projectId", (q) => q.eq("projectId", project._id))
         .filter((q) => q.eq(q.field("email"), email))
         .first();
 
@@ -124,9 +124,9 @@ export const linkUserToSeededProject = internalMutation({
     const email = "iseghohi.john@gmail.com";
 
     // 1. Find the user by email in the users table
-    const user = await (ctx.db as any)
+    const user = await ctx.db
       .query("users")
-      .withIndex("by_email", (q: any) => q.eq("email", email))
+      .withIndex("by_email", (q) => q.eq("email", email))
       .first();
 
     if (!user) {
@@ -272,7 +272,7 @@ export const deleteAutoCrewProject = internalMutation({
       };
     }
 
-    let deletedCounts = {
+    const deletedCounts = {
       tasks: 0,
       deliverables: 0,
       phases: 0,
@@ -535,9 +535,9 @@ export const debugProjectAccess = internalMutation({
     const email = "iseghohi.john@gmail.com";
 
     // Get user
-    const user = await (ctx.db as any)
+    const user = await ctx.db
       .query("users")
-      .withIndex("by_email", (q: any) => q.eq("email", email))
+      .withIndex("by_email", (q) => q.eq("email", email))
       .first();
 
     // Get project
@@ -553,11 +553,11 @@ export const debugProjectAccess = internalMutation({
       .first();
 
     // Get all authAccounts for this user to find the subject
-    const authAccounts = await (ctx.db as any)
+    const authAccounts = await ctx.db
       .query("authAccounts")
       .collect();
-    
-    const userAccount = authAccounts.find((a: any) => a.userId === user?._id);
+
+    const userAccount = authAccounts.find((account) => account.userId === user?._id);
 
     return {
       user: user ? { _id: user._id, email: user.email } : null,

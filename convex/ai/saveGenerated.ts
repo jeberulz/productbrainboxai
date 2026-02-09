@@ -651,6 +651,19 @@ export const saveResearch = internalMutation({
 
     if (project.generationStatus === "cancelled") return;
 
+    // Log partial data warnings
+    const categories = [
+      { name: "competitors", data: args.competitors },
+      { name: "heuristics", data: args.heuristics },
+      { name: "personas", data: args.personas },
+      { name: "references", data: args.references },
+    ];
+    for (const cat of categories) {
+      if (cat.data.length === 0) {
+        console.warn(`[saveResearch] Empty ${cat.name} array — partial data saved`);
+      }
+    }
+
     // Insert competitors
     for (let i = 0; i < args.competitors.length; i++) {
       const entry = args.competitors[i];

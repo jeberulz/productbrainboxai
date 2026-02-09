@@ -1,22 +1,32 @@
 import { convexAuth } from "@convex-dev/auth/server";
 import { Password } from "@convex-dev/auth/providers/Password";
 import Google from "@auth/core/providers/google";
-import type { Id } from "./_generated/dataModel";
+import type { DataModel, Id } from "./_generated/dataModel";
+import type { DatabaseWriter } from "convex/server";
 
 export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
   providers: [Password, Google],
   callbacks: {
     async createOrUpdateUser(ctx, args) {
+      // Cast to typed db — the auth callback's ctx.db is generic
+      const db = ctx.db as unknown as DatabaseWriter<DataModel>;
+
       // Normalize email to lowercase for consistent lookups
       const email = args.profile.email?.toLowerCase().trim();
       if (!email) {
         throw new Error("Email is required");
       }
+      const profileName =
+        typeof args.profile.name === "string" ? args.profile.name : undefined;
+      const profilePictureUrl =
+        typeof args.profile.pictureUrl === "string"
+          ? args.profile.pictureUrl
+          : undefined;
 
-      // Check if user already exists by email (cast to any to bypass strict typing)
-      const existingUser = await (ctx.db as any)
+      // Check if user already exists by email
+      const existingUser = await db
         .query("users")
-        .withIndex("by_email", (q: any) => q.eq("email", email))
+        .withIndex("by_email", (q) => q.eq("email", email))
         .first();
 
       let userId: Id<"users">;
@@ -24,13 +34,13 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
       if (existingUser) {
         userId = existingUser._id as Id<"users">;
         // Update profile info if provided and missing
-        const updates: Record<string, any> = {};
-        
-        if (args.profile.name && !existingUser.name) {
-          updates.name = args.profile.name;
+        const updates: Record<string, string> = {};
+
+        if (profileName && !existingUser.name) {
+          updates.name = profileName;
         }
-        if (args.profile.pictureUrl && !existingUser.pictureUrl) {
-          updates.pictureUrl = args.profile.pictureUrl;
+        if (profilePictureUrl && !existingUser.pictureUrl) {
+          updates.pictureUrl = profilePictureUrl;
         }
         // Ensure email is normalized
         if (existingUser.email !== email) {
@@ -38,61 +48,61 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
         }
         
         if (Object.keys(updates).length > 0) {
-          await ctx.db.patch(userId, updates);
+          await db.patch(userId, updates);
         }
       } else {
         // Create new user with normalized email
-        userId = await ctx.db.insert("users", {
-          name: args.profile.name,
+        userId = await db.insert("users", {
+          name: profileName,
           email: email,
-          pictureUrl: args.profile.pictureUrl,
+          pictureUrl: profilePictureUrl,
         });
       }
 
-      // Link to projectMembers if email matches (cast to any to bypass strict typing)
-      const member = await (ctx.db as any)
+      // Link to projectMembers if email matches
+      const member = await db
         .query("projectMembers")
-        .withIndex("by_email", (q: any) => q.eq("email", email))
+        .withIndex("by_email", (q) => q.eq("email", email))
         .first();
 
       if (member && !member.userId) {
-        await ctx.db.patch(member._id, {
-          userId: userId as string,
-          name: member.name === "Super Admin" && args.profile.name ? args.profile.name : member.name,
-          avatarUrl: args.profile.pictureUrl ?? member.avatarUrl,
-          status: "accepted",
+        await db.patch(member._id, {
+          userId: String(userId),
+          name: member.name === "Super Admin" && profileName ? profileName : member.name,
+          avatarUrl: profilePictureUrl ?? member.avatarUrl,
+          status: "accepted" as const,
         });
       }
 
       // Auto-link first user to seeded AutoCrew project (if it exists with placeholder userId)
       try {
-        const seedProject = await (ctx.db as any)
+        const seedProject = await db
           .query("projects")
-          .withIndex("by_slug", (q: any) => q.eq("slug", "autocrew"))
+          .withIndex("by_slug", (q) => q.eq("slug", "autocrew"))
           .first();
 
         if (seedProject && seedProject.userId === "seed-user-001") {
           // First user gets the seed project
-          await ctx.db.patch(seedProject._id, { userId: userId as string, updatedAt: Date.now() });
+          await db.patch(seedProject._id, { userId: String(userId), updatedAt: Date.now() });
 
           // Create projectMember entry if doesn't exist
-          const existingMember = await (ctx.db as any)
+          const existingMember = await db
             .query("projectMembers")
-            .withIndex("by_projectId", (q: any) => q.eq("projectId", seedProject._id))
-            .filter((q: any) => q.eq(q.field("userId"), userId as string))
+            .withIndex("by_projectId", (q) => q.eq("projectId", seedProject._id))
+            .filter((q) => q.eq(q.field("userId"), String(userId)))
             .first();
 
           if (!existingMember) {
-            await ctx.db.insert("projectMembers", {
+            await db.insert("projectMembers", {
               projectId: seedProject._id,
-              userId: userId as string,
+              userId: String(userId),
               email: email,
-              name: args.profile.name ?? "User",
-              role: "owner",
+              name: profileName ?? "User",
+              role: "owner" as const,
               invitedBy: "system",
               inviteToken: `auto-link-${Date.now()}`,
               invitedAt: Date.now(),
-              status: "accepted",
+              status: "accepted" as const,
             });
           }
         }

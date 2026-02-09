@@ -307,13 +307,13 @@ export function buildResearchPrompt(
   system: string;
   user: string;
 } {
-  const user = `Generate a comprehensive research brief for this design project. This research will be the designer's primary reference guide throughout the sprint — it needs to be detailed, actionable, and written in markdown.
+  const user = `Generate a research brief for this design project. This research will be the designer's reference guide throughout the sprint.
 
 PROJECT DETAILS:
 - Name: ${input.projectName}
 - Description: ${input.projectDescription}
 ${formatOptional("Project Type", input.projectType)}${formatOptional("Target Audience", input.targetAudience)}${formatOptional("Known Competitors", input.knownCompetitors)}
-PHASES AND TASKS SUMMARY:
+PHASES SUMMARY:
 ${phasesSummary}
 
 Generate a JSON object with this exact schema:
@@ -322,118 +322,92 @@ Generate a JSON object with this exact schema:
   "competitors": [
     {
       "title": "Real Company/Product Name",
-      "content": "DETAILED markdown analysis (see COMPETITOR FORMAT below)",
-      "tags": ["tag1", "tag2", "tag3"]
+      "content": "Markdown analysis (see COMPETITOR FORMAT below)",
+      "tags": ["tag1", "tag2"]
     }
   ],
   "heuristics": [
     {
       "title": "Heuristic Name",
-      "content": "DETAILED markdown evaluation guide (see HEURISTIC FORMAT below)"
+      "content": "Markdown evaluation guide (see HEURISTIC FORMAT below)"
     }
   ],
   "personas": [
     {
       "title": "Persona Name — Role Title",
-      "content": "DETAILED markdown persona profile (see PERSONA FORMAT below)",
+      "content": "Markdown persona profile (see PERSONA FORMAT below)",
       "tags": ["tag1", "tag2"]
     }
   ],
   "references": [
     {
       "title": "Tool or Inspiration Name",
-      "content": "DETAILED markdown reference guide (see REFERENCE FORMAT below)",
+      "content": "Markdown reference note (see REFERENCE FORMAT below)",
       "tags": ["category"]
     }
   ]
 }
 
-COMPETITOR FORMAT (300-500 words each, use markdown):
-Each competitor entry MUST follow this structure:
+COMPETITOR FORMAT (150-250 words each, use markdown):
 
 ## Overview
-[What the company/product does, their target market, positioning, and how they relate to this project. 2-3 sentences.]
-
-## UX Analysis
-- **Onboarding:** [How they handle first-time setup, time-to-value, friction points]
-- **Core Experience:** [Dashboard layout, navigation patterns, key interactions, information architecture]
-- **Key Features:** [2-3 standout features and how they're designed]
-- **Mobile/Responsive:** [How the experience translates across devices]
+[What the company/product does and how it relates to this project. 1-2 sentences.]
 
 ## Strengths
-- [Specific strength 1 with detail]
-- [Specific strength 2 with detail]
-- [Specific strength 3 with detail]
+- [Specific strength 1]
+- [Specific strength 2]
+- [Specific strength 3]
 
-## Weaknesses
-- [Specific weakness/gap 1 — opportunity for this project]
-- [Specific weakness/gap 2 — opportunity for this project]
-- [Specific weakness/gap 3 — opportunity for this project]
+## Weaknesses & Opportunities
+- [Weakness 1 — opportunity for this project]
+- [Weakness 2 — opportunity for this project]
 
-## Key Takeaways for This Project
+## Key Takeaways
 - [Actionable design recommendation 1]
 - [Actionable design recommendation 2]
-- [Actionable design recommendation 3]
 
-HEURISTIC FORMAT (150-300 words each, use markdown):
+HEURISTIC FORMAT (80-150 words each, use markdown):
 
 ## Definition
-[What this heuristic means in practice — 1-2 sentences in plain language]
+[What this heuristic means in practice — 1 sentence]
 
 ## Checklist
-- [ ] [Specific question to evaluate, e.g. "Does the system provide feedback within 1 second of user action?"]
-- [ ] [Another specific evaluation question]
-- [ ] [Another specific evaluation question]
-- [ ] [Another specific evaluation question]
-- [ ] [Another specific evaluation question]
+- [ ] [Specific evaluation question for this project]
+- [ ] [Another evaluation question]
+- [ ] [Another evaluation question]
 
-## Common Violations
-- **[Violation pattern]:** [Brief explanation of how this typically manifests]
-- **[Violation pattern]:** [Brief explanation]
+## Project Relevance
+[How this heuristic applies to ${input.projectName} specifically. 1-2 sentences.]
 
-## Project-Specific Considerations
-[How this heuristic specifically applies to ${input.projectName}. What to watch for given the project type and audience. 2-3 sentences.]
-
-PERSONA FORMAT (200-400 words each, use markdown):
+PERSONA FORMAT (100-200 words each, use markdown):
 
 ## Profile
-- **Name:** [Realistic first name]
-- **Age:** [Range, e.g. 28-35]
-- **Role:** [Job title]
-- **Company:** [Type and size, e.g. "Series A SaaS startup, 30-50 employees"]
-- **Location:** [Region/context]
+- **Role:** [Job title] | **Age:** [Range] | **Company:** [Type/size]
 
-## Goals & Motivations
-- [Primary goal — what they're trying to achieve with a product like this]
+## Goals
+- [Primary goal with this type of product]
 - [Secondary goal]
-- [What drives their decisions]
 
-## Pain Points & Frustrations
+## Pain Points
 - [Current problem 1 with existing solutions]
 - [Current problem 2]
-- [Emotional frustration — how the problem makes them feel]
-
-## Behaviors & Workflow
-- [How they currently work — tools, habits, daily routine]
-- [How they discover and evaluate new tools]
-- [Key workflow they need support for]
 
 ## Design Implications
 - **Prioritize:** [What the UI must optimize for this persona]
 - **Avoid:** [What would turn this persona away]
-- **Key screen:** [Which part of the product matters most to them]
 
-REFERENCE FORMAT (50-150 words each, use markdown):
-[What the tool/resource is and why it's relevant to this project specifically. Include what features or patterns to study and how to apply the learnings. Be specific — not "good for design" but "study their card-based dashboard layout for inspiration on the analytics overview screen".]
+REFERENCE FORMAT (40-80 words each, use markdown):
+[What the tool/resource is and why it's relevant. What patterns to study and how to apply them. Be specific to this project.]
 
 RULES:
-- Competitors: Generate 5-8 real competitors. These MUST be actual companies/products. Use known competitors from user input if provided, and supplement with more. NEVER invent fake companies.
-- Heuristics: Include all 10 Nielsen heuristics plus 1-2 project-specific heuristics (12 total). Adapt all checklist items to the specific project type.
-- Personas: Generate 3-5 personas based on target audience. If user provided audience info, use it. If not, infer from the project description.
-- References: Generate 15-25 references. Include: design tools, icon libraries, real product inspiration, analytics tools, typography, copy/UX writing references, prototyping tools, handoff tools, research resources (NN/g, Baymard, etc.).
+- Competitors: Generate 3-5 real competitors. MUST be actual companies/products. Use known competitors from user input if provided. NEVER invent fake companies.
+- Heuristics: Include the 5 most relevant Nielsen heuristics for this project type. Adapt checklist items to the specific project.
+- Personas: Generate 3 personas based on target audience. If user provided audience info, use it. If not, infer from the project description.
+- References: Generate 8-12 references. Include: design tools, real product inspiration, typography, prototyping tools, research resources.
 - Tags should be useful for filtering: "design-tool", "inspiration", "icons", "typography", "analytics", "onboarding", "research", "copy", "prototyping", "handoff", "dashboard", "mobile", "ai-features".
-- ALL content fields must use markdown formatting with headings, lists, bold, etc. as shown in the formats above.
+- ALL content fields must use markdown formatting.
 - Content must be specific to this project. Generic analysis is not acceptable.
+- IMPORTANT: Keep your total JSON output under 12,000 tokens. Be concise — quality over quantity.
 
 Respond with ONLY the JSON object. No markdown wrapping. No code fences. No explanation.`;
 

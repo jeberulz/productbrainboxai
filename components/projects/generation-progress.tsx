@@ -125,11 +125,13 @@ export function GenerationProgress({
   // Elapsed time tracker
   useEffect(() => {
     if (isGenerating) {
-      setElapsed(0);
+      // Async reset avoids synchronous setState in the effect body.
+      const resetTimer = setTimeout(() => setElapsed(0), 0);
       intervalRef.current = setInterval(() => {
         setElapsed((prev) => prev + 1);
       }, 1000);
       return () => {
+        clearTimeout(resetTimer);
         if (intervalRef.current) clearInterval(intervalRef.current);
       };
     }

@@ -33,10 +33,7 @@ export async function createActivity(
     const userId = extractUserId(identity.subject);
 
     // Get user info from the users table
-    const user = await (ctx.db as any)
-      .query("users")
-      .withIndex("by_id", (q: any) => q.eq("_id", userId))
-      .first();
+    const user = await ctx.db.get(userId as Id<"users">);
 
     const userName = user?.name || identity.name || "Unknown User";
     const userAvatarUrl = user?.image || identity.pictureUrl;
