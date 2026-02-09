@@ -278,6 +278,14 @@ export default function SettingsPage() {
           </div>
           <CardDescription>
             Choose which email notifications you receive for this project.
+            These override your{" "}
+            <Link
+              href="/settings"
+              className="text-primary hover:underline"
+            >
+              global preferences
+            </Link>
+            .
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

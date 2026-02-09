@@ -153,6 +153,12 @@ export const acceptInvite = mutation({
     if (!member) throw new Error("Invalid invite token");
     if (member.status !== "pending") throw new Error("Invite already processed");
 
+    // Verify the authenticated user's email matches the invite
+    const userEmail = identity.email?.toLowerCase();
+    if (!userEmail || userEmail !== member.email.toLowerCase()) {
+      throw new Error("This invite was sent to a different email address");
+    }
+
     const userId = extractUserId(identity.subject);
     await ctx.db.patch(member._id, {
       userId: userId,

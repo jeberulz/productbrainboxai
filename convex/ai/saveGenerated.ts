@@ -291,6 +291,7 @@ export const saveTasks = internalMutation({
         format: v.string(),
         dayDue: v.number(),
         phaseIndex: v.number(),
+        taskIdentifier: v.optional(v.string()),
       })
     ),
     projectInput: v.string(),
@@ -308,7 +309,8 @@ export const saveTasks = internalMutation({
 
     const now = Date.now();
 
-    // Insert tasks
+    // Insert tasks and build identifier → taskId lookup
+    const taskIdByIdentifier = new Map<string, Id<"tasks">>();
     for (let i = 0; i < args.tasks.length; i++) {
       const task = args.tasks[i];
       const phaseId = args.phaseIds[task.phaseIndex];
@@ -319,7 +321,7 @@ export const saveTasks = internalMutation({
         ? task.priority
         : "medium") as "urgent" | "high" | "medium" | "low" | "none";
 
-      await ctx.db.insert("tasks", {
+      const taskId = await ctx.db.insert("tasks", {
         projectId: args.projectId,
         phaseId,
         identifier: task.identifier,
@@ -336,13 +338,18 @@ export const saveTasks = internalMutation({
         createdAt: now,
         updatedAt: now,
       });
+      taskIdByIdentifier.set(task.identifier, taskId);
     }
 
-    // Insert deliverables
+    // Insert deliverables with task linkage
     for (let i = 0; i < args.deliverables.length; i++) {
       const d = args.deliverables[i];
       const phaseId = args.phaseIds[d.phaseIndex];
       if (!phaseId) continue;
+
+      const linkedTaskId = d.taskIdentifier
+        ? taskIdByIdentifier.get(d.taskIdentifier)
+        : undefined;
 
       await ctx.db.insert("deliverables", {
         projectId: args.projectId,
@@ -352,6 +359,7 @@ export const saveTasks = internalMutation({
         status: "not_started",
         dayDue: d.dayDue,
         order: i,
+        ...(linkedTaskId ? { taskId: linkedTaskId } : {}),
       });
     }
 
@@ -440,6 +448,7 @@ export const savePhaseTasksBatch = internalMutation({
         category: v.string(),
         format: v.string(),
         dayDue: v.number(),
+        taskIdentifier: v.optional(v.string()),
       })
     ),
     taskCounter: v.number(),
@@ -462,7 +471,8 @@ export const savePhaseTasksBatch = internalMutation({
 
     const now = Date.now();
 
-    // Insert tasks with force-corrected identifiers
+    // Insert tasks with force-corrected identifiers and build lookup map
+    const taskIdByIdentifier = new Map<string, Id<"tasks">>();
     for (let i = 0; i < args.tasks.length; i++) {
       const task = args.tasks[i];
       const priority = (["urgent", "high", "medium"].includes(task.priority)
@@ -471,7 +481,7 @@ export const savePhaseTasksBatch = internalMutation({
 
       const correctedIdentifier = `${args.identifierPrefix}-${String(args.taskCounter + i + 1).padStart(3, "0")}`;
 
-      await ctx.db.insert("tasks", {
+      const taskId = await ctx.db.insert("tasks", {
         projectId: args.projectId,
         phaseId: args.phaseId,
         identifier: correctedIdentifier,
@@ -488,11 +498,18 @@ export const savePhaseTasksBatch = internalMutation({
         createdAt: now,
         updatedAt: now,
       });
+      // Map both the LLM-provided identifier and corrected identifier
+      taskIdByIdentifier.set(task.identifier, taskId);
+      taskIdByIdentifier.set(correctedIdentifier, taskId);
     }
 
-    // Insert deliverables
+    // Insert deliverables with task linkage
     for (let i = 0; i < args.deliverables.length; i++) {
       const d = args.deliverables[i];
+      const linkedTaskId = d.taskIdentifier
+        ? taskIdByIdentifier.get(d.taskIdentifier)
+        : undefined;
+
       await ctx.db.insert("deliverables", {
         projectId: args.projectId,
         phaseId: args.phaseId,
@@ -501,6 +518,7 @@ export const savePhaseTasksBatch = internalMutation({
         status: "not_started",
         dayDue: d.dayDue,
         order: args.deliverableCounter + i,
+        ...(linkedTaskId ? { taskId: linkedTaskId } : {}),
       });
     }
 

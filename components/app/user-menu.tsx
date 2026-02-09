@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { useAuth } from "@/hooks/use-auth";
@@ -103,9 +104,11 @@ export function UserMenu() {
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem className="gap-2">
-          <HugeiconsIcon icon={Settings01Icon} strokeWidth={2} className="size-4" />
-          <span>Settings</span>
+        <DropdownMenuItem asChild className="gap-2">
+          <Link href="/settings">
+            <HugeiconsIcon icon={Settings01Icon} strokeWidth={2} className="size-4" />
+            <span>Settings</span>
+          </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={handleSignOut} className="gap-2">

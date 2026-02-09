@@ -1,5 +1,6 @@
-import { query } from "./_generated/server";
+import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
+import { internal } from "./_generated/api";
 import { extractUserId } from "./lib/permissions";
 import type { Id } from "./_generated/dataModel";
 
@@ -44,6 +45,40 @@ export const debugIdentity = query({
       name: identity.name,
       fullIdentity: JSON.stringify(identity),
     };
+  },
+});
+
+/**
+ * Send welcome email if the user is new and hasn't received one yet.
+ * Called once from the frontend after auth completes.
+ */
+export const sendWelcomeEmailIfNeeded = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return;
+
+    const userId = extractUserId(identity.subject);
+    const user = await ctx.db.get(userId as Id<"users">);
+    if (!user) return;
+
+    // Already sent
+    if (user.welcomeEmailSent) return;
+
+    // Only send for recently created users (within last 5 minutes)
+    const fiveMinutesAgo = Date.now() - 5 * 60 * 1000;
+    if (user._creationTime < fiveMinutesAgo) return;
+
+    // Mark as sent immediately to prevent duplicates
+    await ctx.db.patch(user._id, { welcomeEmailSent: true });
+
+    const email = user.email ?? identity.email;
+    if (!email) return;
+
+    await ctx.scheduler.runAfter(0, internal.emails.sendWelcomeEmail, {
+      toEmail: email,
+      toName: user.name ?? identity.name ?? "there",
+    });
   },
 });
 

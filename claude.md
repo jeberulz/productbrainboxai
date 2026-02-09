@@ -792,13 +792,16 @@ The first user to sign up is auto-linked to the AutoCrew project as owner (via a
 | Action | Owner | Collaborator | Viewer |
 |---|---|---|---|
 | View project/tasks/deliverables/research/schedule | Yes | Yes | Yes |
-| Create/edit/delete tasks | Yes | No | No |
+| Create/edit tasks | Yes | Yes | No |
+| Change task status/priority | Yes | Yes | No |
+| Delete/reorder tasks | Yes | No | No |
 | Create/edit/delete phases | Yes | No | No |
-| Change task status | Yes | No | No |
 | Comment on tasks/deliverables | Yes | Yes | No |
 | @mention project members | Yes | Yes | No |
-| Check off assigned deliverables | Yes | Own only | No |
-| Add links to assigned deliverables | Yes | Own only | No |
+| Update deliverables | Yes | Yes | No |
+| Create/delete deliverables | Yes | No | No |
+| Update research | Yes | Yes | No |
+| Create/delete research | Yes | No | No |
 | Invite/remove members | Yes | No | No |
 | Edit project settings | Yes | No | No |
 | View comments | Yes | Yes | Yes |

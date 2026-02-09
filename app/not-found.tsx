@@ -1,9 +1,14 @@
+"use client";
+
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Home01Icon, ArrowLeft01Icon } from "@hugeicons/core-free-icons";
 
 export default function NotFound() {
+  const router = useRouter();
+
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-background p-6">
       <div className="flex flex-col items-center gap-4 text-center">
@@ -22,15 +27,13 @@ export default function NotFound() {
         </div>
       </div>
       <div className="flex items-center gap-3">
-        <Button asChild variant="outline" className="gap-1.5">
-          <Link href="javascript:history.back()">
-            <HugeiconsIcon
-              icon={ArrowLeft01Icon}
-              strokeWidth={2}
-              className="size-4"
-            />
-            <span>Go back</span>
-          </Link>
+        <Button variant="outline" className="gap-1.5" onClick={() => router.back()}>
+          <HugeiconsIcon
+            icon={ArrowLeft01Icon}
+            strokeWidth={2}
+            className="size-4"
+          />
+          <span>Go back</span>
         </Button>
         <Button asChild className="gap-1.5">
           <Link href="/">

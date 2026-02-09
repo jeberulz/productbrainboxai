@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, FormEvent, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useConvexAuth } from "convex/react";
@@ -32,6 +32,7 @@ export default function SignupPage() {
   const { signIn } = useAuthActions();
   const { isAuthenticated } = useConvexAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -40,12 +41,16 @@ export default function SignupPage() {
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Sanitize redirect param — must start with "/" to prevent open redirect
+  const redirectTo = searchParams.get("redirect");
+  const destination = redirectTo && redirectTo.startsWith("/") ? redirectTo : "/projects";
+
   // Redirect when authenticated
   useEffect(() => {
     if (isAuthenticated) {
-      router.push("/projects");
+      router.push(destination);
     }
-  }, [isAuthenticated, router]);
+  }, [isAuthenticated, router, destination]);
 
   async function handleEmailSignUp(e: FormEvent) {
     e.preventDefault();
@@ -80,7 +85,7 @@ export default function SignupPage() {
     setIsGoogleLoading(true);
 
     try {
-      await signIn("google", { redirectTo: "/projects" });
+      await signIn("google", { redirectTo: destination });
     } catch (err) {
       const message =
         err instanceof Error
@@ -206,7 +211,7 @@ export default function SignupPage() {
         <p className="text-xs text-muted-foreground">
           Already have an account?{" "}
           <Link
-            href="/login"
+            href={redirectTo ? `/login?redirect=${encodeURIComponent(redirectTo)}` : "/login"}
             className="text-primary underline-offset-4 hover:underline"
           >
             Sign in

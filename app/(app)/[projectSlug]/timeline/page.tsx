@@ -13,6 +13,7 @@ import { TimelineView } from "@/components/timeline/timeline-view";
 import { TaskDetailPanel } from "@/components/tasks/task-detail-panel";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { TimelineIcon } from "@hugeicons/core-free-icons";
+import { differenceInCalendarDays, parseISO } from "date-fns";
 import type { Task } from "@/lib/types";
 
 export default function TimelinePage() {
@@ -81,7 +82,10 @@ export default function TimelinePage() {
               Timeline
             </h1>
             <p className="text-xs text-muted-foreground">
-              14-Day Sprint Overview
+              {project.sprintDuration
+                ? `${project.sprintDuration}-Day`
+                : `${differenceInCalendarDays(parseISO(project.endDate), parseISO(project.startDate))}-Day`}{" "}
+              Sprint Overview
             </p>
           </div>
         </div>
@@ -125,6 +129,7 @@ export default function TimelinePage() {
           <TimelineView
             phases={phases}
             tasks={tasks ?? []}
+            totalDays={project.sprintDuration ?? differenceInCalendarDays(parseISO(project.endDate), parseISO(project.startDate))}
             onTaskClick={handleTaskClick}
           />
         </div>

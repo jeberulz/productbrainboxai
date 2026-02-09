@@ -257,6 +257,7 @@ const generatedDeliverableSchema = z.object({
   format: z.string().min(1),
   dayDue: z.number(),
   phaseIndex: z.number(),
+  taskIdentifier: z.string().optional(),
 });
 
 const tasksOutputSchema = z.object({
@@ -294,6 +295,7 @@ const phaseGeneratedDeliverableSchema = z.object({
   category: z.string(),
   format: z.string().min(1),
   dayDue: z.number(),
+  taskIdentifier: z.string().optional(),
 });
 
 const phaseTasksOutputSchema = z.object({

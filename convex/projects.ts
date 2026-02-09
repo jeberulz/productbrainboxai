@@ -181,8 +181,22 @@ export const create = mutation({
       ? resolveModel(qualityTier)
       : undefined;
 
+    // Ensure slug uniqueness — append numeric suffix if needed
+    let slug = projectFields.slug;
+    let suffix = 2;
+    while (suffix <= 10) {
+      const existing = await ctx.db
+        .query("projects")
+        .withIndex("by_slug", (q) => q.eq("slug", slug))
+        .first();
+      if (!existing) break;
+      slug = `${projectFields.slug}-${suffix}`;
+      suffix++;
+    }
+
     const id = await ctx.db.insert("projects", {
       ...projectFields,
+      slug,
       qualityTier,
       aiModel: resolvedModel,
       userId,

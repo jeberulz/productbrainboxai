@@ -236,6 +236,22 @@ export function AppSidebar() {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
+              asChild
+              isActive={pathname === "/settings"}
+              tooltip="Settings"
+            >
+              <Link href="/settings">
+                <HugeiconsIcon
+                  icon={Settings01Icon}
+                  strokeWidth={2}
+                  className="size-4"
+                />
+                <span>Settings</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton
               onClick={toggleTheme}
               tooltip={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
             >

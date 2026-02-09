@@ -31,12 +31,18 @@ export const get = query({
       return {
         inviteEmails: true,
         activityEmails: true,
+        weeklyDigestEmails: true,
+        mentionEmails: true,
+        commentEmails: true,
       };
     }
 
     return {
       inviteEmails: pref.inviteEmails,
       activityEmails: pref.activityEmails,
+      weeklyDigestEmails: pref.weeklyDigestEmails ?? true,
+      mentionEmails: pref.mentionEmails ?? true,
+      commentEmails: pref.commentEmails ?? true,
     };
   },
 });
@@ -50,6 +56,9 @@ export const update = mutation({
     projectId: v.optional(v.id("projects")),
     inviteEmails: v.boolean(),
     activityEmails: v.boolean(),
+    weeklyDigestEmails: v.optional(v.boolean()),
+    mentionEmails: v.optional(v.boolean()),
+    commentEmails: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
@@ -68,6 +77,9 @@ export const update = mutation({
       await ctx.db.patch(existing._id, {
         inviteEmails: args.inviteEmails,
         activityEmails: args.activityEmails,
+        weeklyDigestEmails: args.weeklyDigestEmails ?? existing.weeklyDigestEmails ?? true,
+        mentionEmails: args.mentionEmails ?? existing.mentionEmails ?? true,
+        commentEmails: args.commentEmails ?? existing.commentEmails ?? true,
       });
       return existing._id;
     }
@@ -77,6 +89,9 @@ export const update = mutation({
       projectId: args.projectId,
       inviteEmails: args.inviteEmails,
       activityEmails: args.activityEmails,
+      weeklyDigestEmails: args.weeklyDigestEmails ?? true,
+      mentionEmails: args.mentionEmails ?? true,
+      commentEmails: args.commentEmails ?? true,
     });
   },
 });

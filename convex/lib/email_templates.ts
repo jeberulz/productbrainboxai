@@ -113,6 +113,7 @@ export function inviteEmailHtml(params: InviteEmailParams): string {
       </div>
       <div class="footer">
         <p>If you weren't expecting this invite, you can safely ignore this email.</p>
+        <p style="margin-top:8px;"><a href="https://productbrainbox.ai/settings" style="color:#10b981;text-decoration:none;">Manage email preferences</a></p>
       </div>
     </div>
   `);
@@ -128,6 +129,8 @@ export function inviteEmailText(params: InviteEmailParams): string {
     `Accept the invitation: ${inviteLink}`,
     "",
     "If you don't have a ProductBrainBox account yet, you'll be able to create one when you click the link.",
+    "",
+    "Manage email preferences: https://productbrainbox.ai/settings",
     "",
     "— ProductBrainBox",
   ].join("\n");
@@ -200,6 +203,7 @@ export function activityEmailHtml(params: ActivityEmailParams): string {
       </div>
       <div class="footer">
         <p>You're receiving this because you're a member of ${projectName} on ProductBrainBox.</p>
+        <p style="margin-top:8px;"><a href="https://productbrainbox.ai/settings" style="color:#10b981;text-decoration:none;">Manage email preferences</a></p>
       </div>
     </div>
   `);
@@ -218,7 +222,14 @@ export function activityEmailText(params: ActivityEmailParams): string {
     lines.push(`• ${a.userName} — ${formatAction(a.action)}: ${a.details}`);
   }
 
-  lines.push("", `View project: ${projectLink}`, "", "— ProductBrainBox");
+  lines.push(
+    "",
+    `View project: ${projectLink}`,
+    "",
+    "Manage email preferences: https://productbrainbox.ai/settings",
+    "",
+    "— ProductBrainBox"
+  );
   return lines.join("\n");
 }
 
@@ -346,10 +357,14 @@ export function projectCreatedEmailHtml(params: ProjectCreatedEmailParams): stri
       </div>
       <div class="footer">
         <p>You created this project on ProductBrainBox.</p>
+        <p style="margin-top:8px;"><a href="https://productbrainbox.ai/settings" style="color:#10b981;text-decoration:none;">Manage email preferences</a></p>
       </div>
     </div>
   `);
 }
+
+// Exported for reuse in digest emails
+export { formatAction, timeAgo };
 
 export function projectCreatedEmailText(params: ProjectCreatedEmailParams): string {
   const {
@@ -410,8 +425,163 @@ export function projectCreatedEmailText(params: ProjectCreatedEmailParams): stri
     "",
     `View your project: ${projectLink}`,
     "",
+    "Manage email preferences: https://productbrainbox.ai/settings",
+    "",
     "— ProductBrainBox"
   );
 
+  return lines.join("\n");
+}
+
+// ── Welcome Email ────────────────────────────────────────────────
+
+export interface WelcomeEmailParams {
+  userName: string;
+  dashboardLink: string;
+  settingsLink: string;
+}
+
+export function welcomeEmailHtml(params: WelcomeEmailParams): string {
+  const { userName, dashboardLink, settingsLink } = params;
+
+  return layout(`
+    <div class="card">
+      <div class="header">
+        <div class="logo">ProductBrainBox</div>
+      </div>
+      <div class="content">
+        <h1>Welcome to ProductBrainBox</h1>
+        <p>
+          Hi${userName ? ` ${userName}` : ""},<br/>
+          Thanks for joining ProductBrainBox &mdash; the brainbox for product designers.
+          Plan, manage, and deliver full product design projects from research through handoff.
+        </p>
+        <div class="detail-box">
+          <p style="font-size:13px;font-weight:600;color:#09090b;margin:0 0 12px;">Quick start</p>
+          <p style="font-size:13px;color:#52525b;margin:4px 0;">&#10003; Explore the AutoCrew demo project</p>
+          <p style="font-size:13px;color:#52525b;margin:4px 0;">&#10003; Create your first project with AI sprint generation</p>
+          <p style="font-size:13px;color:#52525b;margin:4px 0;">&#10003; Invite collaborators to review your work</p>
+        </div>
+        <div style="text-align:center;padding:8px 0 0;">
+          <a href="${dashboardLink}" class="btn">Go to Dashboard</a>
+        </div>
+      </div>
+      <div class="footer">
+        <p>You created an account on ProductBrainBox.</p>
+        <p style="margin-top:8px;"><a href="${settingsLink}" style="color:#10b981;text-decoration:none;">Manage email preferences</a></p>
+      </div>
+    </div>
+  `);
+}
+
+export function welcomeEmailText(params: WelcomeEmailParams): string {
+  const { userName, dashboardLink, settingsLink } = params;
+  return [
+    `Hi${userName ? ` ${userName}` : ""},`,
+    "",
+    "Welcome to ProductBrainBox — the brainbox for product designers.",
+    "",
+    "Quick start:",
+    "- Explore the AutoCrew demo project",
+    "- Create your first project with AI sprint generation",
+    "- Invite collaborators to review your work",
+    "",
+    `Go to dashboard: ${dashboardLink}`,
+    "",
+    `Manage email preferences: ${settingsLink}`,
+    "",
+    "— ProductBrainBox",
+  ].join("\n");
+}
+
+// ── Weekly Digest Email ──────────────────────────────────────────
+
+export interface DigestProjectSummary {
+  name: string;
+  slug: string;
+  activityCount: number;
+  recentActivities: ActivityItem[];
+}
+
+export interface WeeklyDigestEmailParams {
+  recipientName: string;
+  projects: DigestProjectSummary[];
+  appUrl: string;
+  settingsLink: string;
+}
+
+export function weeklyDigestEmailHtml(params: WeeklyDigestEmailParams): string {
+  const { recipientName, projects, appUrl, settingsLink } = params;
+
+  const projectSections = projects
+    .map(
+      (p) => `
+      <div style="margin-bottom:24px;">
+        <p style="font-size:15px;font-weight:600;color:#09090b;margin:0 0 4px;">${p.name}</p>
+        <p style="font-size:12px;color:#a1a1aa;margin:0 0 12px;">${p.activityCount} update${p.activityCount === 1 ? "" : "s"} this week</p>
+        <div>
+          ${p.recentActivities
+            .slice(0, 5)
+            .map(
+              (a) => `
+            <div class="activity-item">
+              <div class="activity-action">${a.userName} &mdash; ${formatAction(a.action)}</div>
+              <div class="activity-detail">${a.details}</div>
+            </div>`
+            )
+            .join("")}
+        </div>
+        <div style="margin-top:12px;">
+          <a href="${appUrl}/${p.slug}" style="font-size:13px;color:#10b981;text-decoration:none;font-weight:500;">View ${p.name} &rarr;</a>
+        </div>
+      </div>`
+    )
+    .join('<hr style="border:none;border-top:1px solid #f4f4f5;margin:0;" />');
+
+  return layout(`
+    <div class="card">
+      <div class="header">
+        <div class="logo">ProductBrainBox</div>
+      </div>
+      <div class="content">
+        <h1>Your weekly digest</h1>
+        <p>
+          Hi${recipientName ? ` ${recipientName}` : ""},<br/>
+          Here's what happened in your projects this week:
+        </p>
+        ${projectSections}
+      </div>
+      <div class="footer">
+        <p>You're receiving this weekly digest from ProductBrainBox.</p>
+        <p style="margin-top:8px;"><a href="${settingsLink}" style="color:#10b981;text-decoration:none;">Manage email preferences</a></p>
+      </div>
+    </div>
+  `);
+}
+
+export function weeklyDigestEmailText(params: WeeklyDigestEmailParams): string {
+  const { recipientName, projects, appUrl, settingsLink } = params;
+  const lines = [
+    `Hi${recipientName ? ` ${recipientName}` : ""},`,
+    "",
+    "Your weekly digest from ProductBrainBox:",
+    "",
+  ];
+
+  for (const p of projects) {
+    lines.push(
+      `${p.name} (${p.activityCount} update${p.activityCount === 1 ? "" : "s"}):`
+    );
+    for (const a of p.recentActivities.slice(0, 5)) {
+      lines.push(`  - ${a.userName} — ${formatAction(a.action)}: ${a.details}`);
+    }
+    lines.push(`  View: ${appUrl}/${p.slug}`, "");
+  }
+
+  lines.push(
+    `Manage email preferences: ${settingsLink}`,
+    "",
+    "— ProductBrainBox"
+  );
   return lines.join("\n");
 }

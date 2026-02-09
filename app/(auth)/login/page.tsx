@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, FormEvent, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useConvexAuth } from "convex/react";
@@ -31,6 +31,7 @@ export default function LoginPage() {
   const { signIn } = useAuthActions();
   const { isAuthenticated } = useConvexAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -38,12 +39,16 @@ export default function LoginPage() {
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Sanitize redirect param — must start with "/" to prevent open redirect
+  const redirectTo = searchParams.get("redirect");
+  const destination = redirectTo && redirectTo.startsWith("/") ? redirectTo : "/projects";
+
   // Redirect when authenticated
   useEffect(() => {
     if (isAuthenticated) {
-      router.push("/projects");
+      router.push(destination);
     }
-  }, [isAuthenticated, router]);
+  }, [isAuthenticated, router, destination]);
 
   async function handleEmailSignIn(e: FormEvent) {
     e.preventDefault();
@@ -75,7 +80,7 @@ export default function LoginPage() {
     setIsGoogleLoading(true);
 
     try {
-      await signIn("google", { redirectTo: "/projects" });
+      await signIn("google", { redirectTo: destination });
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "Failed to sign in with Google.";
@@ -177,7 +182,7 @@ export default function LoginPage() {
         <p className="text-xs text-muted-foreground">
           Don&apos;t have an account?{" "}
           <Link
-            href="/signup"
+            href={redirectTo ? `/signup?redirect=${encodeURIComponent(redirectTo)}` : "/signup"}
             className="text-primary underline-offset-4 hover:underline"
           >
             Create one

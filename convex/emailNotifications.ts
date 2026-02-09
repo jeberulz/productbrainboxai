@@ -1,7 +1,11 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { Id } from "./_generated/dataModel";
-import { internalMutation } from "./_generated/server";
+import {
+  internalAction,
+  internalMutation,
+  internalQuery,
+} from "./_generated/server";
 
 /**
  * Internal mutation that collects project members and schedules
@@ -100,6 +104,168 @@ export const notifyProjectMembersOfActivity = internalMutation({
         projectName: project.name,
         projectSlug: project.slug,
         activities: [args.activity],
+      });
+    }
+  },
+});
+
+// ── Weekly Digest ──────────────────────────────────────────────────
+
+/**
+ * Get all users who might receive a weekly digest.
+ * Returns users that have an email address.
+ */
+export const getAllUsersForDigest = internalQuery({
+  args: {},
+  handler: async (ctx) => {
+    const users = await ctx.db.query("users").collect();
+    return users
+      .filter((u) => u.email)
+      .map((u) => ({
+        id: String(u._id),
+        email: u.email!,
+        name: u.name ?? "there",
+      }));
+  },
+});
+
+/**
+ * Check if a user has weekly digest enabled (global preference).
+ */
+export const getUserDigestPreference = internalQuery({
+  args: { userId: v.string() },
+  handler: async (ctx, args) => {
+    const pref = await ctx.db
+      .query("emailPreferences")
+      .withIndex("by_userId_projectId", (q) =>
+        q.eq("userId", args.userId).eq("projectId", undefined)
+      )
+      .first();
+
+    return pref?.weeklyDigestEmails ?? true;
+  },
+});
+
+/**
+ * Get a user's projects with activity from the past week.
+ */
+export const getProjectActivityForUser = internalQuery({
+  args: {
+    userId: v.string(),
+    since: v.number(),
+  },
+  handler: async (ctx, args) => {
+    // Owned projects
+    const ownedProjects = await ctx.db
+      .query("projects")
+      .withIndex("by_userId", (q) => q.eq("userId", args.userId))
+      .collect();
+
+    // Projects where user is a member
+    const memberRecords = await ctx.db
+      .query("projectMembers")
+      .withIndex("by_userId", (q) => q.eq("userId", args.userId))
+      .filter((q) => q.eq(q.field("status"), "accepted"))
+      .collect();
+
+    // Deduplicate project IDs
+    const projectIdSet = new Set<string>();
+    const projectIds: Id<"projects">[] = [];
+
+    for (const p of ownedProjects) {
+      const key = String(p._id);
+      if (!projectIdSet.has(key)) {
+        projectIdSet.add(key);
+        projectIds.push(p._id);
+      }
+    }
+    for (const m of memberRecords) {
+      const key = String(m.projectId);
+      if (!projectIdSet.has(key)) {
+        projectIdSet.add(key);
+        projectIds.push(m.projectId);
+      }
+    }
+
+    const results: {
+      name: string;
+      slug: string;
+      activityCount: number;
+      recentActivities: {
+        action: string;
+        details: string;
+        userName: string;
+        createdAt: number;
+      }[];
+    }[] = [];
+
+    for (const projectId of projectIds) {
+      const project = await ctx.db.get(projectId);
+      if (!project || project.status !== "active") continue;
+
+      const activities = await ctx.db
+        .query("activity")
+        .withIndex("by_createdAt", (q) =>
+          q.eq("projectId", projectId).gte("createdAt", args.since)
+        )
+        .collect();
+
+      if (activities.length === 0) continue;
+
+      results.push({
+        name: project.name,
+        slug: project.slug,
+        activityCount: activities.length,
+        recentActivities: activities
+          .sort((a, b) => b.createdAt - a.createdAt)
+          .slice(0, 10)
+          .map((a) => ({
+            action: a.action,
+            details: a.details,
+            userName: a.userName,
+            createdAt: a.createdAt,
+          })),
+      });
+    }
+
+    return results;
+  },
+});
+
+/**
+ * Send weekly digest emails to all eligible users.
+ * Called by cron job every Monday at 9:00 AM UTC.
+ */
+export const sendWeeklyDigests = internalAction({
+  args: {},
+  handler: async (ctx) => {
+    const users = await ctx.runQuery(
+      internal.emailNotifications.getAllUsersForDigest
+    );
+
+    const oneWeekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+
+    for (const user of users) {
+      // Check preference
+      const digestEnabled = await ctx.runQuery(
+        internal.emailNotifications.getUserDigestPreference,
+        { userId: user.id }
+      );
+      if (!digestEnabled) continue;
+
+      // Get projects with recent activity
+      const projectsWithActivity = await ctx.runQuery(
+        internal.emailNotifications.getProjectActivityForUser,
+        { userId: user.id, since: oneWeekAgo }
+      );
+
+      if (projectsWithActivity.length === 0) continue;
+
+      // Send digest email
+      await ctx.runAction(internal.emails.sendWeeklyDigestEmail, {
+        toEmail: user.email,
+        toName: user.name,
+        projects: projectsWithActivity,
       });
     }
   },

@@ -11,6 +11,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { ScheduleView } from "@/components/schedule/schedule-view";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Calendar03Icon } from "@hugeicons/core-free-icons";
+import { differenceInCalendarDays, parseISO } from "date-fns";
 import type { DailySchedule } from "@/lib/types";
 
 export default function SchedulePage() {
@@ -65,7 +66,9 @@ export default function SchedulePage() {
               Schedule
             </h1>
             <p className="text-xs text-muted-foreground">
-              14-Day Sprint
+              {project.sprintDuration
+                ? `${project.sprintDuration}-Day Sprint`
+                : `${differenceInCalendarDays(parseISO(project.endDate), parseISO(project.startDate))}-Day Sprint`}
             </p>
           </div>
         </div>
@@ -77,7 +80,7 @@ export default function SchedulePage() {
           <EmptyState
             icon={Calendar03Icon}
             title="No schedule yet"
-            description="The daily schedule for this sprint has not been set up yet. Seed data to populate the 14-day plan."
+            description="The daily schedule for this sprint has not been set up yet. Generate a plan or seed data to populate the schedule."
           />
         </div>
       ) : (

@@ -134,10 +134,15 @@ Generate a JSON object with this exact schema. IMPORTANT: Output all short metad
       "category": "Category name matching the phase theme",
       "format": "Tool or file format (e.g. Figma, Google Docs, PDF)",
       "dayDue": 1,
-      "phaseIndex": 0
+      "phaseIndex": 0,
+      "taskIdentifier": "${identifierPrefix}-001"
     }
   ]
 }
+
+DELIVERABLE-TASK LINKING:
+- Each deliverable should reference the task that produces it via "taskIdentifier" (the task's identifier string, e.g. "${identifierPrefix}-003").
+- If a deliverable spans multiple tasks or isn't tied to a specific task, omit "taskIdentifier".
 
 DESCRIPTION FORMAT:
 Every task description must follow this structure in markdown (keep to 100-200 words):
@@ -248,10 +253,15 @@ Generate a JSON object with this exact schema. IMPORTANT: Output all short metad
       "name": "Deliverable Name (with specifics)",
       "category": "Category name matching the phase theme",
       "format": "Tool or file format (e.g. Figma, Google Docs, PDF)",
-      "dayDue": ${targetPhase.startDay}
+      "dayDue": ${targetPhase.startDay},
+      "taskIdentifier": "${identifierPrefix}-001"
     }
   ]
 }
+
+DELIVERABLE-TASK LINKING:
+- Each deliverable should reference the task that produces it via "taskIdentifier" (the task's identifier string).
+- If a deliverable spans multiple tasks or isn't tied to a specific task, omit "taskIdentifier".
 
 DESCRIPTION FORMAT:
 Every task description must follow this structure in markdown (keep to 100-200 words):

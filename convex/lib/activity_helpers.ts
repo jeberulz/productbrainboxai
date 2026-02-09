@@ -2,6 +2,7 @@ import { MutationCtx } from "../_generated/server";
 import { Id } from "../_generated/dataModel";
 import { internal } from "../_generated/api";
 import { extractUserId } from "./permissions";
+import { createNotificationsForActivity } from "./notification_helpers";
 
 /**
  * Create an activity entry for user actions.
@@ -67,6 +68,20 @@ export async function createActivity(
         },
       }
     );
+
+    // Create in-app notifications for project members
+    try {
+      await createNotificationsForActivity(ctx, {
+        projectId: params.projectId,
+        actorUserId: userId,
+        actorName: userName,
+        action: params.action,
+        details: params.details,
+        taskId: params.taskId,
+      });
+    } catch (notifError) {
+      console.error("Failed to create in-app notifications:", notifError);
+    }
 
     return activityId;
   } catch (error) {

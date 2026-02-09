@@ -1,8 +1,9 @@
 "use client";
 
-import { useConvexAuth } from "convex/react";
+import { useConvexAuth, useMutation } from "convex/react";
+import { api } from "@/convex/_generated/api";
 import { useRouter, usePathname } from "next/navigation";
-import { useEffect, ReactNode, useState, useCallback } from "react";
+import { useEffect, useRef, ReactNode, useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -17,11 +18,24 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
 
+  const sendWelcomeEmail = useMutation(api.users.sendWelcomeEmailIfNeeded);
+  const welcomeEmailSent = useRef(false);
+
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
       router.push("/login");
     }
   }, [isLoading, isAuthenticated, router]);
+
+  // Send welcome email for new users (fires once per session)
+  useEffect(() => {
+    if (isAuthenticated && !welcomeEmailSent.current) {
+      welcomeEmailSent.current = true;
+      sendWelcomeEmail().catch(() => {
+        // Silently ignore — welcome email is best-effort
+      });
+    }
+  }, [isAuthenticated, sendWelcomeEmail]);
 
   const handleOpenCommandPalette = useCallback(() => {
     setCommandPaletteOpen(true);

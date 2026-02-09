@@ -290,6 +290,7 @@ export interface Notification {
   linkId: string;
   isRead: boolean;
   createdAt: number;
+  projectSlug?: string | null;
 }
 
 /** Shape returned by the `users.getCurrentUser` query. */

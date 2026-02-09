@@ -2,6 +2,7 @@ import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
 import { checkAccess, extractUserId } from "./lib/permissions";
 import { createActivity } from "./lib/activity_helpers";
+import { collectRecipientUserIds } from "./lib/notification_helpers";
 import type { Id } from "./_generated/dataModel";
 
 export const getByParent = query({
@@ -58,6 +59,30 @@ export const create = mutation({
         type: "mention",
         title: `${args.authorName} mentioned you`,
         body: args.body.length > 100 ? args.body.slice(0, 100) + "..." : args.body,
+        linkType: args.parentType,
+        linkId: args.parentId,
+        isRead: false,
+        createdAt: now,
+      });
+    }
+
+    // Create "comment" notification for project members not already notified via @mention
+    const alreadyNotified = new Set(args.mentions);
+    alreadyNotified.add(userId); // don't notify the comment author
+
+    const recipientIds = await collectRecipientUserIds(ctx, args.projectId, userId);
+    const truncatedBody =
+      args.body.length > 100 ? args.body.slice(0, 100) + "..." : args.body;
+
+    for (const recipientUserId of recipientIds) {
+      if (alreadyNotified.has(recipientUserId)) continue;
+
+      await ctx.db.insert("notifications", {
+        userId: recipientUserId,
+        projectId: args.projectId,
+        type: "comment",
+        title: `${args.authorName} commented`,
+        body: truncatedBody,
         linkType: args.parentType,
         linkId: args.parentId,
         isRead: false,

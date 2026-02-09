@@ -9,11 +9,20 @@ export const getByUser = query({
     if (!identity) throw new Error("Unauthorized");
 
     const userId = extractUserId(identity.subject);
-    return await ctx.db
+    const notifications = await ctx.db
       .query("notifications")
       .withIndex("by_userId", (q) => q.eq("userId", userId))
       .order("desc")
       .take(50);
+
+    // Join project slugs for deep-linking
+    const results = await Promise.all(
+      notifications.map(async (n) => {
+        const project = await ctx.db.get(n.projectId);
+        return { ...n, projectSlug: project?.slug ?? null };
+      })
+    );
+    return results;
   },
 });
 

@@ -7,16 +7,17 @@ import { TimelineDayHeader } from "@/components/timeline/timeline-day-header";
 import { TimelinePhaseBar } from "@/components/timeline/timeline-phase-bar";
 import type { Phase, Task } from "@/lib/types";
 
-const TOTAL_DAYS = 14;
-
 interface TimelineViewProps {
   phases: Phase[];
   tasks: Task[];
+  totalDays?: number;
   onTaskClick: (task: Task) => void;
 }
 
+const DEFAULT_TOTAL_DAYS = 14;
+
 /**
- * Determines which "day" in the 14-day sprint we are currently on, based on
+ * Determines which "day" in the sprint we are currently on, based on
  * the project start date. Returns null if the project hasn't started or is
  * already finished.
  */
@@ -33,8 +34,10 @@ function getCurrentDay(phases: Phase[]): number | null {
 export function TimelineView({
   phases,
   tasks,
+  totalDays = DEFAULT_TOTAL_DAYS,
   onTaskClick,
 }: TimelineViewProps) {
+  const TOTAL_DAYS = totalDays;
   const sortedPhases = useMemo(
     () => [...phases].sort((a, b) => a.order - b.order),
     [phases]

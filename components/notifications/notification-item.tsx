@@ -59,9 +59,27 @@ export function NotificationItem({ notification, onNavigate }: NotificationItemP
 
     onNavigate?.();
 
-    // Navigate based on linkType — for now, navigate to project root
-    // Future: deep-link to specific task/deliverable
-    router.push(`/notifications`);
+    // Deep-link based on notification type
+    const slug = notification.projectSlug;
+    if (!slug) {
+      router.push("/notifications");
+      return;
+    }
+
+    switch (notification.linkType) {
+      case "task":
+        router.push(`/${slug}/tasks?task=${notification.linkId}`);
+        break;
+      case "deliverable":
+        router.push(`/${slug}/deliverables`);
+        break;
+      case "project":
+      case "invite":
+        router.push(`/${slug}`);
+        break;
+      default:
+        router.push("/notifications");
+    }
   }
 
   return (

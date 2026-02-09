@@ -113,6 +113,7 @@ export function GenerationProgress({
   const [dismissed, setDismissed] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const wasGeneratingRef = useRef(false);
 
   const isComplete = generationStatus === "complete";
   const isError = generationStatus === "error";
@@ -122,16 +123,21 @@ export function GenerationProgress({
     generationStatus === "generating_tasks" ||
     generationStatus === "generating_research";
 
+  // Reset elapsed when generation starts (outside effect to avoid lint warning)
+  if (isGenerating && !wasGeneratingRef.current) {
+    wasGeneratingRef.current = true;
+    setElapsed(0);
+  } else if (!isGenerating && wasGeneratingRef.current) {
+    wasGeneratingRef.current = false;
+  }
+
   // Elapsed time tracker
   useEffect(() => {
     if (isGenerating) {
-      // Async reset avoids synchronous setState in the effect body.
-      const resetTimer = setTimeout(() => setElapsed(0), 0);
       intervalRef.current = setInterval(() => {
         setElapsed((prev) => prev + 1);
       }, 1000);
       return () => {
-        clearTimeout(resetTimer);
         if (intervalRef.current) clearInterval(intervalRef.current);
       };
     }

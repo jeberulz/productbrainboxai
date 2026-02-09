@@ -10,6 +10,10 @@ import {
   activityEmailText,
   projectCreatedEmailHtml,
   projectCreatedEmailText,
+  welcomeEmailHtml,
+  welcomeEmailText,
+  weeklyDigestEmailHtml,
+  weeklyDigestEmailText,
   type ActivityItem,
 } from "./lib/email_templates";
 
@@ -30,6 +34,14 @@ function getFromAddress(): string {
 
 function getAppUrl(): string {
   return process.env.APP_URL ?? "https://productbrainbox.ai";
+}
+
+function unsubscribeHeaders(): Record<string, string> {
+  const settingsUrl = `${getAppUrl()}/settings`;
+  return {
+    "List-Unsubscribe": `<${settingsUrl}>`,
+    "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+  };
 }
 
 // ── Send project invitation email ──────────────────────────────────
@@ -74,6 +86,7 @@ export const sendInviteEmail = internalAction({
       subject: `${args.inviterName} invited you to ${args.projectName} on ProductBrainBox`,
       html,
       text,
+      headers: unsubscribeHeaders(),
     });
 
     if (error) {
@@ -133,6 +146,7 @@ export const sendActivityEmail = internalAction({
       subject,
       html,
       text,
+      headers: unsubscribeHeaders(),
     });
 
     if (error) {
@@ -205,10 +219,109 @@ export const sendProjectCreatedEmail = internalAction({
       subject,
       html,
       text,
+      headers: unsubscribeHeaders(),
     });
 
     if (error) {
       console.error("Failed to send project created email:", error);
+      throw new Error(`Resend API error: ${error.message}`);
+    }
+  },
+});
+
+// ── Send welcome email ───────────────────────────────────────────
+
+export const sendWelcomeEmail = internalAction({
+  args: {
+    toEmail: v.string(),
+    toName: v.string(),
+  },
+  handler: async (_ctx, args) => {
+    const resend = getResend();
+    const appUrl = getAppUrl();
+    const dashboardLink = `${appUrl}/projects`;
+    const settingsLink = `${appUrl}/settings`;
+
+    const html = welcomeEmailHtml({
+      userName: args.toName,
+      dashboardLink,
+      settingsLink,
+    });
+
+    const text = welcomeEmailText({
+      userName: args.toName,
+      dashboardLink,
+      settingsLink,
+    });
+
+    const { error } = await resend.emails.send({
+      from: getFromAddress(),
+      to: args.toEmail,
+      subject: "Welcome to ProductBrainBox",
+      html,
+      text,
+      headers: unsubscribeHeaders(),
+    });
+
+    if (error) {
+      console.error("Failed to send welcome email:", error);
+      throw new Error(`Resend API error: ${error.message}`);
+    }
+  },
+});
+
+// ── Send weekly digest email ─────────────────────────────────────
+
+export const sendWeeklyDigestEmail = internalAction({
+  args: {
+    toEmail: v.string(),
+    toName: v.string(),
+    projects: v.array(
+      v.object({
+        name: v.string(),
+        slug: v.string(),
+        activityCount: v.number(),
+        recentActivities: v.array(
+          v.object({
+            action: v.string(),
+            details: v.string(),
+            userName: v.string(),
+            createdAt: v.number(),
+          })
+        ),
+      })
+    ),
+  },
+  handler: async (_ctx, args) => {
+    const resend = getResend();
+    const appUrl = getAppUrl();
+    const settingsLink = `${appUrl}/settings`;
+
+    const html = weeklyDigestEmailHtml({
+      recipientName: args.toName,
+      projects: args.projects,
+      appUrl,
+      settingsLink,
+    });
+
+    const text = weeklyDigestEmailText({
+      recipientName: args.toName,
+      projects: args.projects,
+      appUrl,
+      settingsLink,
+    });
+
+    const { error } = await resend.emails.send({
+      from: getFromAddress(),
+      to: args.toEmail,
+      subject: "Your weekly ProductBrainBox digest",
+      html,
+      text,
+      headers: unsubscribeHeaders(),
+    });
+
+    if (error) {
+      console.error("Failed to send weekly digest email:", error);
       throw new Error(`Resend API error: ${error.message}`);
     }
   },

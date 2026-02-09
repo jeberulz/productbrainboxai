@@ -15,6 +15,7 @@ export default defineSchema({
     isAnonymous: v.optional(v.boolean()),
     // ...other fields from authTables.users
     pictureUrl: v.optional(v.string()), // Custom field we added
+    welcomeEmailSent: v.optional(v.boolean()),
   })
     .index("by_email", ["email"]), // Use only one index for email
 
@@ -233,6 +234,10 @@ export default defineSchema({
     // Global preferences (when projectId is undefined)
     inviteEmails: v.boolean(),
     activityEmails: v.boolean(),
+    // Granular notification preferences (optional for backward compat)
+    weeklyDigestEmails: v.optional(v.boolean()),
+    mentionEmails: v.optional(v.boolean()),
+    commentEmails: v.optional(v.boolean()),
   })
     .index("by_userId", ["userId"])
     .index("by_userId_projectId", ["userId", "projectId"]),
