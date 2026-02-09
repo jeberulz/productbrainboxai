@@ -30,7 +30,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useCurrentUser } from "@/hooks/use-current-user";
-import type { MemberRole } from "@/lib/types";
+/** Roles that can be assigned via invite (owner is not assignable). */
+type InvitableRole = "collaborator" | "viewer";
 
 interface InviteDialogProps {
   projectId: string;
@@ -51,7 +52,7 @@ export function InviteDialog({
   const [step, setStep] = useState<InviteStep>("form");
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
-  const [role, setRole] = useState<MemberRole>("collaborator");
+  const [role, setRole] = useState<InvitableRole>("collaborator");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [inviteLink, setInviteLink] = useState("");
   const [copied, setCopied] = useState(false);
@@ -164,7 +165,7 @@ export function InviteDialog({
                 <Label htmlFor="invite-role">Role</Label>
                 <Select
                   value={role}
-                  onValueChange={(val) => setRole(val as MemberRole)}
+                  onValueChange={(val) => setRole(val as InvitableRole)}
                   disabled={isSubmitting}
                 >
                   <SelectTrigger className="w-full">

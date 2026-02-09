@@ -47,13 +47,10 @@ export async function checkAccess(
   // Then check projectMembers for an accepted membership
   const member = await ctx.db
     .query("projectMembers")
-    .withIndex("by_projectId", (q) => q.eq("projectId", projectId))
-    .filter((q) =>
-      q.and(
-        q.eq(q.field("userId"), userId),
-        q.eq(q.field("status"), "accepted")
-      )
+    .withIndex("by_projectId_userId", (q) =>
+      q.eq("projectId", projectId).eq("userId", userId)
     )
+    .filter((q) => q.eq(q.field("status"), "accepted"))
     .first();
 
   if (!member) throw new Error("Access denied");

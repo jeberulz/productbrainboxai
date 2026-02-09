@@ -11,6 +11,7 @@ import {
   Tick02Icon,
   Cancel01Icon,
   Alert02Icon,
+  Clock01Icon,
 } from "@hugeicons/core-free-icons";
 import {
   InviteAcceptPage,
@@ -153,6 +154,44 @@ export default function InviteTokenPage() {
               <CardDescription>
                 This invite has been declined. If you changed your mind, ask the
                 project owner for a new invite.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex justify-center">
+              <Button variant="outline" onClick={() => router.push("/")}>
+                Go Home
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  // Expired invite — computed client-side from expiresAt to keep the query deterministic
+  const isExpired =
+    invite.status === "pending" &&
+    invite.expiresAt != null &&
+    Date.now() > invite.expiresAt;
+
+  if (isExpired) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <div className="w-full max-w-md px-4">
+          <Card className="w-full border border-border">
+            <CardHeader className="text-center">
+              <div className="mx-auto mb-2 flex size-12 items-center justify-center rounded-xl bg-muted">
+                <HugeiconsIcon
+                  icon={Clock01Icon}
+                  strokeWidth={1.5}
+                  className="size-6 text-muted-foreground"
+                />
+              </div>
+              <CardTitle className="text-xl font-semibold tracking-tight">
+                Invite Expired
+              </CardTitle>
+              <CardDescription>
+                This invite link has expired. Please ask the project owner to
+                send you a new invitation.
               </CardDescription>
             </CardHeader>
             <CardContent className="flex justify-center">

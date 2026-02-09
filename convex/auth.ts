@@ -59,19 +59,27 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
         });
       }
 
-      // Link to projectMembers if email matches
-      const member = await db
+      // Link to ALL pending projectMembers if email matches
+      const pendingMembers = await db
         .query("projectMembers")
         .withIndex("by_email", (q) => q.eq("email", email))
-        .first();
+        .collect();
 
-      if (member && !member.userId) {
-        await db.patch(member._id, {
-          userId: String(userId),
-          name: member.name === "Super Admin" && profileName ? profileName : member.name,
-          avatarUrl: profilePictureUrl ?? member.avatarUrl,
-          status: "accepted" as const,
-        });
+      for (const member of pendingMembers) {
+        if (!member.userId && member.status === "pending") {
+          try {
+            await db.patch(member._id, {
+              userId: String(userId),
+              name: member.name === "Super Admin" && profileName ? profileName : member.name,
+              avatarUrl: profilePictureUrl ?? member.avatarUrl,
+              status: "accepted" as const,
+              acceptedAt: Date.now(),
+            });
+          } catch (error) {
+            // Log but don't fail authentication if linking a pending member fails
+            console.warn("Failed to link pending project member:", member._id, error);
+          }
+        }
       }
 
       // Auto-link first user to seeded AutoCrew project (if it exists with placeholder userId)

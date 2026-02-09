@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { Project, ProjectStatus } from "@/lib/types";
+import { stripMarkdown } from "@/lib/utils";
 
 interface ProjectCardProps {
   project: Project;
@@ -62,7 +63,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
           </Badge>
         </div>
         <CardDescription className="line-clamp-2">
-          {project.description}
+          {stripMarkdown(project.description)}
         </CardDescription>
       </CardHeader>
       <CardContent>

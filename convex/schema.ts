@@ -201,6 +201,7 @@ export default defineSchema({
     inviteToken: v.string(),
     invitedAt: v.number(),
     acceptedAt: v.optional(v.number()),
+    expiresAt: v.optional(v.number()),
     status: v.union(
       v.literal("pending"),
       v.literal("accepted"),
@@ -210,7 +211,8 @@ export default defineSchema({
     .index("by_projectId", ["projectId"])
     .index("by_userId", ["userId"])
     .index("by_inviteToken", ["inviteToken"])
-    .index("by_email", ["email"]),
+    .index("by_email", ["email"])
+    .index("by_projectId_userId", ["projectId", "userId"]),
 
   comments: defineTable({
     projectId: v.id("projects"),

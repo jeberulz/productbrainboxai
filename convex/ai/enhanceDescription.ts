@@ -7,6 +7,23 @@ import type { AIModel } from "./types";
 
 type EnhancementType = "expand" | "improve" | "shorten" | "fix_grammar";
 
+function stripMarkdown(text: string): string {
+  return text
+    .replace(/#{1,6}\s+/g, "")
+    .replace(/\*\*(.+?)\*\*/g, "$1")
+    .replace(/__(.+?)__/g, "$1")
+    .replace(/\*(.+?)\*/g, "$1")
+    .replace(/_(.+?)_/g, "$1")
+    .replace(/~~(.+?)~~/g, "$1")
+    .replace(/`(.+?)`/g, "$1")
+    .replace(/\[(.+?)\]\(.+?\)/g, "$1")
+    .replace(/^[-*+]\s+/gm, "")
+    .replace(/^\d+\.\s+/gm, "")
+    .replace(/^>\s+/gm, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 function buildSystemPrompt(): string {
   return `You are a writing assistant for ProductBrainBox, a tool that helps product designers plan design sprints.
 
@@ -18,7 +35,8 @@ Rules:
 3. Use clear, specific language suited for a product design context.
 4. Focus on making the description useful for sprint plan generation: what is being designed, who it is for, what the goals are, what the key features or screens are, and any constraints.
 5. Do not add fictional details the user did not mention or imply.
-6. Write in a professional but direct tone. No corporate buzzwords.`;
+6. Write in a professional but direct tone. No corporate buzzwords.
+7. Do NOT use markdown formatting. No bold (**), headers (#), bullet points (-), or any other markup. Return plain text only.`;
 }
 
 function buildUserPrompt(
@@ -107,6 +125,6 @@ export const enhance = action({
       maxTokens,
     });
 
-    return response.content.trim();
+    return stripMarkdown(response.content);
   },
 });

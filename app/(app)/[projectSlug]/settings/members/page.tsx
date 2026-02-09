@@ -58,6 +58,7 @@ export default function MembersPage() {
 
   const handleChangeRole = useCallback(
     async (memberId: string, role: MemberRole) => {
+      if (role === "owner") return; // Owner role is not assignable via changeRole
       try {
         await changeRole({
           memberId: memberId as Id<"projectMembers">,
