@@ -152,4 +152,32 @@
     --normal-border: var(--border);
     --border-radius: var(--radius);
   }
+
+  /* Toast notification slide-in animation - 150ms linear from bottom-right */
+  .toast-slide-in {
+    animation: toast-slide-in 0.15s ease-linear;
+  }
+
+  @keyframes toast-slide-in {
+    from {
+      transform: translateX(100%) scale(0.95);
+      opacity: 0;
+    }
+    to {
+      transform: translateX(0) scale(1);
+      opacity: 1;
+    }
+  }
+
+  /* Toast notification slide-out animation - 150ms linear */
+  @keyframes toast-slide-out {
+    from {
+      transform: translateX(0) scale(1);
+      opacity: 1;
+    }
+    to {
+      transform: translateX(100%) scale(0.95);
+      opacity: 0;
+    }
+  }
 }

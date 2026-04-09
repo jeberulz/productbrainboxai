@@ -97,6 +97,43 @@ All animations follow these strict rules:
   }
   ```
 
+## 6. Toast Notification Slide-In Animations (150ms)
+
+**Files**:
+- `/app/globals.css`
+- `/components/ui/sonner.tsx`
+
+- Created custom slide-in/slide-out animations for Sonner toasts
+- Toasts slide in from the right with a subtle scale effect
+- Position: bottom-right (as per project specs)
+- Auto-dismiss: 3 seconds
+- Configuration:
+  ```typescript
+  position="bottom-right"
+  duration={3000}
+  toastOptions={{
+    classNames: {
+      toast: "cn-toast toast-slide-in"
+    },
+    style: {
+      animation: "toast-slide-in 0.15s ease-linear"
+    }
+  }}
+  ```
+- CSS keyframes:
+  ```css
+  @keyframes toast-slide-in {
+    from {
+      transform: translateX(100%) scale(0.95);
+      opacity: 0;
+    }
+    to {
+      transform: translateX(0) scale(1);
+      opacity: 1;
+    }
+  }
+  ```
+
 ## CSS Utility Classes
 
 All new utility classes are defined in `/app/globals.css`:
@@ -120,6 +157,33 @@ All new utility classes are defined in `/app/globals.css`:
   /* Smooth sidebar collapse animation */
   .sidebar-transition {
     @apply transition-all duration-200 ease-linear;
+  }
+
+  /* Toast notification animations - 150ms linear */
+  .toast-slide-in {
+    animation: toast-slide-in 0.15s ease-linear;
+  }
+
+  @keyframes toast-slide-in {
+    from {
+      transform: translateX(100%) scale(0.95);
+      opacity: 0;
+    }
+    to {
+      transform: translateX(0) scale(1);
+      opacity: 1;
+    }
+  }
+
+  @keyframes toast-slide-out {
+    from {
+      transform: translateX(0) scale(1);
+      opacity: 1;
+    }
+    to {
+      transform: translateX(100%) scale(0.95);
+      opacity: 0;
+    }
   }
 }
 ```
@@ -155,6 +219,21 @@ Status changes will smoothly transition colors over 150ms.
 </div>
 ```
 
+### Toast Notifications
+```tsx
+import { toast } from "sonner"
+
+// Success toast with slide-in animation
+toast.success("Task created successfully")
+
+// Error toast
+toast.error("Failed to update task")
+
+// Info toast
+toast.info("Project settings updated")
+```
+Toasts automatically slide in from the bottom-right with a 150ms linear animation.
+
 ## Performance Considerations
 
 - All animations use `linear` easing for crisp, professional feel
@@ -175,6 +254,5 @@ Status changes will smoothly transition colors over 150ms.
 Potential areas for animation polish:
 - Drag-and-drop board cards (if drag-drop is implemented)
 - Command palette entry/exit animations
-- Toast notification slide-ins
 - Modal overlay fades
 - List item reordering animations
