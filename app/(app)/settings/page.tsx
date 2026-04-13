@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { toast } from "sonner";
@@ -17,6 +18,7 @@ import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/shared/user-avatar";
+import { BillingSection } from "@/components/settings/billing-section";
 
 interface PreferenceFormData {
   inviteEmails: boolean;
@@ -30,6 +32,22 @@ export default function SettingsPage() {
   const currentUser = useQuery(api.users.getCurrentUser);
   const preferences = useQuery(api.emailPreferences.get, {});
   const updatePreferences = useMutation(api.emailPreferences.update);
+  const searchParams = useSearchParams();
+  const router = useRouter();
+
+  // Toast + scroll to billing on return from Polar checkout
+  useEffect(() => {
+    if (searchParams.get("checkout") === "success") {
+      toast.success("Welcome to Pro! Your plan is being activated.");
+      // Clean the URL and jump to the billing card
+      router.replace("/settings#billing");
+      requestAnimationFrame(() => {
+        document
+          .getElementById("billing")
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
+  }, [searchParams, router]);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState<PreferenceFormData>({
@@ -142,6 +160,11 @@ export default function SettingsPage() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Billing */}
+      <div className="mb-6">
+        <BillingSection />
+      </div>
 
       {/* Email Preferences */}
       <Card>

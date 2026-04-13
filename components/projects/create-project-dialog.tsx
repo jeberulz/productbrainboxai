@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useCallback, useMemo } from "react";
+import Link from "next/link";
 import { useMutation, useQuery } from "convex/react";
 import { useRouter } from "next/navigation";
 import { api } from "@/convex/_generated/api";
@@ -328,8 +329,22 @@ export function CreateProjectDialog({
 
         handleOpenChange(false);
         router.push(`/${slug}`);
-      } catch {
-        toast.error("Failed to create project. Please try again.");
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "";
+        if (message.includes("QUOTA_EXCEEDED")) {
+          toast.error("You're out of generations this month.", {
+            description: "Upgrade to Pro for more.",
+            action: {
+              label: "Upgrade",
+              onClick: () => {
+                handleOpenChange(false);
+                router.push("/settings#billing");
+              },
+            },
+          });
+        } else {
+          toast.error("Failed to create project. Please try again.");
+        }
       } finally {
         setIsSubmitting(false);
       }
@@ -588,9 +603,24 @@ export function CreateProjectDialog({
               })}
             </div>
             <p className="text-xs text-muted-foreground">
-              {remaining > 0
-                ? `${remaining} generation${remaining !== 1 ? "s" : ""} remaining this month`
-                : "No generations remaining this month"}
+              {remaining > 0 ? (
+                <>
+                  {remaining} generation{remaining !== 1 ? "s" : ""} remaining
+                  this month
+                </>
+              ) : (
+                <>
+                  No generations remaining this month.{" "}
+                  <Link
+                    href="/settings#billing"
+                    className="text-primary underline-offset-2 hover:underline"
+                    onClick={() => handleOpenChange(false)}
+                  >
+                    Upgrade to Pro
+                  </Link>{" "}
+                  for more.
+                </>
+              )}
             </p>
           </div>
 

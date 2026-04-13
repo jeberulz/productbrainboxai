@@ -282,7 +282,23 @@ export default defineSchema({
     currentPeriodEnd: v.number(),
     createdAt: v.number(),
     updatedAt: v.number(),
-  }).index("by_userId", ["userId"]),
+    // Polar billing fields (populated after first checkout)
+    polarCustomerId: v.optional(v.string()),
+    polarSubscriptionId: v.optional(v.string()),
+    status: v.optional(
+      v.union(
+        v.literal("active"),
+        v.literal("trialing"),
+        v.literal("past_due"),
+        v.literal("canceled"),
+        v.literal("incomplete")
+      )
+    ),
+    cancelAtPeriodEnd: v.optional(v.boolean()),
+  })
+    .index("by_userId", ["userId"])
+    .index("by_polarCustomerId", ["polarCustomerId"])
+    .index("by_polarSubscriptionId", ["polarSubscriptionId"]),
 
   generationUsage: defineTable({
     projectId: v.id("projects"),

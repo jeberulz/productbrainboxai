@@ -9,6 +9,7 @@ import {
   resolveModel,
   PLAN_LIMITS,
 } from "./ai/types";
+import { PLANS } from "./lib/plans";
 
 // ---------------------------------------------------------------------------
 // Helpers: billing period boundaries (calendar month)
@@ -140,7 +141,7 @@ export const create = mutation({
           userId,
           plan: "free",
           generationsUsed: 0,
-          generationsLimit: 2,
+          generationsLimit: PLANS.free.generationsPerMonth,
           currentPeriodStart: getMonthStart(now),
           currentPeriodEnd: getNextMonthStart(now),
           createdAt: now,
@@ -171,7 +172,7 @@ export const create = mutation({
       // Check generation quota (reserve only after successful insert)
       if (subscription.generationsUsed >= subscription.generationsLimit) {
         throw new Error(
-          `You've used all ${subscription.generationsLimit} generations this month. Upgrade your plan for more.`
+          `QUOTA_EXCEEDED: You've used all ${subscription.generationsLimit} generations this month. Upgrade to Pro for more.`
         );
       }
     }

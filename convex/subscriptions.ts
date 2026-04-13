@@ -1,5 +1,6 @@
 import { query } from "./_generated/server";
 import { extractUserId } from "./lib/permissions";
+import { PLANS, VISIBLE_PLANS } from "./lib/plans";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -36,14 +37,17 @@ export const getForCurrentUser = query({
     if (!subscription) {
       const periodStart = getMonthStart(now);
       const periodEnd = getNextMonthStart(now);
+      const limit = PLANS.free.generationsPerMonth;
       return {
         _id: null,
         plan: "free" as const,
         generationsUsed: 0,
-        generationsLimit: 2,
+        generationsLimit: limit,
         currentPeriodStart: periodStart,
         currentPeriodEnd: periodEnd,
-        remaining: 2,
+        remaining: limit,
+        status: undefined,
+        cancelAtPeriodEnd: false,
       };
     }
 
@@ -61,6 +65,8 @@ export const getForCurrentUser = query({
         currentPeriodStart: freshPeriodStart,
         currentPeriodEnd: freshPeriodEnd,
         remaining,
+        status: subscription.status,
+        cancelAtPeriodEnd: subscription.cancelAtPeriodEnd ?? false,
       };
     }
 
@@ -77,7 +83,29 @@ export const getForCurrentUser = query({
       currentPeriodStart: subscription.currentPeriodStart,
       currentPeriodEnd: subscription.currentPeriodEnd,
       remaining,
+      status: subscription.status,
+      cancelAtPeriodEnd: subscription.cancelAtPeriodEnd ?? false,
     };
+  },
+});
+
+/**
+ * Catalog of plans for the billing UI. Static config from `lib/plans.ts`.
+ */
+export const listPlans = query({
+  args: {},
+  handler: async () => {
+    return VISIBLE_PLANS.map((id) => {
+      const plan = PLANS[id];
+      return {
+        id: plan.id,
+        displayName: plan.displayName,
+        description: plan.description,
+        priceCents: plan.priceCents,
+        generationsPerMonth: plan.generationsPerMonth,
+        features: plan.features,
+      };
+    });
   },
 });
 
